@@ -1382,3 +1382,25 @@ body::before {
 .export-btn svg {
   flex-shrink: 0;
 }
+.query-plan, .quick-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.query-plan, .audit-content, .trace-row { padding: 1rem; border: 1px solid var(--border-color); border-radius: 8px; margin-block: 1rem; }
+.query-plan label, .result-value { font-weight: 700; }
+.query-plan select { font: inherit; padding: .4rem .8rem; background: var(--bg-secondary); color: var(--text-primary); }
+.audit-trigger { text-align: left; font: inherit; color: inherit; cursor: pointer; display: grid; gap: .65rem; width: 100%; }
+.audit-trigger[aria-expanded="true"], .audit-trigger:focus-visible { outline: 2px solid var(--accent); }
+.audit-link { text-decoration: underline; }
+.result-value { font-size: 1.75rem; }
+.audit-content p, .audit-content h4, .trace-row, .main-score-info p { margin-block: .75rem; }
+.trace-row { overflow-wrap: anywhere; }
+.trace-row summary { cursor: pointer; }
+.students-table small { display: block; font-size: .8rem; max-width: 30rem; }
+.residence-options { display:flex; flex-wrap:wrap; gap:.75rem; margin:.75rem 0; padding:1rem; border:1px solid var(--border-color); }
+.residence-options button[aria-pressed="true"] { outline:2px solid var(--accent); }
+.summary-card details { margin-top:1rem; }
+
+.draft-review { margin-block: 1rem; text-align: left; }
+.draft-review summary { cursor: pointer; font-weight: 600; }
+.draft-review h4, .draft-review label { display: block; margin-block: 1rem .35rem; font-weight: 600; }
+.draft-review ul { padding-inline-start: 1.4rem; }
+.draft-review li { margin-block: .25rem; }
+.draft-review textarea { width: 100%; box-sizing: border-box; padding: .65rem; font: inherit; resize: vertical; }

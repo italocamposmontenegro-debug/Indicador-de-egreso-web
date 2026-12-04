@@ -1,15 +1,10 @@
 import { useState, useMemo } from 'react';
-import { Search, User, MapPin, School, Users, ChevronDown, ChevronUp } from 'lucide-react';
-import { getStudentRecords, getUniqueStudents } from '../utils/parsers';
+import { Search, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { getStudentRecords, normalizeRut } from '../utils/parsers';
 
-export default function StudentSearch({ gradesData, onStudentSelect, onDemographicChange }) {
+export default function StudentSearch({ gradesData, onStudentSelect }) {
     const [rut, setRut] = useState('');
     const [searchResult, setSearchResult] = useState(null);
-    const [demographic, setDemographic] = useState({
-        genero: '',
-        ciudad: '',
-        tipoColegio: ''
-    });
     const [showAllStudents, setShowAllStudents] = useState(false);
     const [sortColumn, setSortColumn] = useState('rut');
     const [sortDirection, setSortDirection] = useState('asc');
@@ -26,7 +21,6 @@ export default function StudentSearch({ gradesData, onStudentSelect, onDemograph
             if (!statsMap.has(record.rut)) {
                 statsMap.set(record.rut, {
                     rut: record.rut,
-                    malla: record.malla || 'default',
                     courses: new Set(),
                     grades: [],
                     approvedCount: 0
@@ -51,17 +45,16 @@ export default function StudentSearch({ gradesData, onStudentSelect, onDemograph
 
         return Array.from(statsMap.values()).map(s => ({
             rut: s.rut,
-            malla: s.malla,
             totalCourses: s.courses.size,
             avgGrade: s.grades.length > 0
                 ? (s.grades.reduce((a, b) => a + b, 0) / s.grades.length).toFixed(2)
-                : '0.00'
+                : '—'
         }));
     }, [gradesData]);
 
     // Filter and sort students
     const filteredStudents = useMemo(() => {
-        let filtered = studentStats;
+        let filtered = [...studentStats];
 
         // Filter by RUT search
         if (rut.trim()) {
@@ -132,24 +125,17 @@ export default function StudentSearch({ gradesData, onStudentSelect, onDemograph
         setSearchResult({
             success: true,
             count: records.length,
-            malla: records[0].malla || 'No especificada'
+            id: normalizeRut(searchRut)
         });
     };
 
     const handleCalculate = () => {
         if (!searchResult?.success) return;
 
-        const records = getStudentRecords(gradesData, rut);
-        onStudentSelect(records, rut);
-        onDemographicChange(demographic);
+        onStudentSelect(searchResult.id);
     };
 
-    const handleDemographicChange = (field, value) => {
-        const updated = { ...demographic, [field]: value };
-        setDemographic(updated);
-    };
-
-    const SortIcon = ({ column }) => {
+    const sortIcon = column => {
         if (sortColumn !== column) return null;
         return sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />;
     };
@@ -169,7 +155,7 @@ export default function StudentSearch({ gradesData, onStudentSelect, onDemograph
                             id="rut-input"
                             type="text"
                             value={rut}
-                            onChange={(e) => setRut(e.target.value)}
+                            onChange={e => { setRut(e.target.value); setSearchResult(null); }}
                             placeholder="Ej: 12345678"
                             className="search-input"
                             list="rut-suggestions"
@@ -193,7 +179,7 @@ export default function StudentSearch({ gradesData, onStudentSelect, onDemograph
                         ) : (
                             <p>
                                 ✓ Encontrados <strong>{searchResult.count}</strong> registros
-                                | Malla: <strong>{searchResult.malla}</strong>
+
                             </p>
                         )}
                     </div>
@@ -213,15 +199,14 @@ export default function StudentSearch({ gradesData, onStudentSelect, onDemograph
                             <thead>
                                 <tr>
                                     <th onClick={() => handleSort('rut')} className="sortable">
-                                        RUT <SortIcon column="rut" />
+                                        RUT {sortIcon('rut')}
                                     </th>
                                     <th onClick={() => handleSort('courses')} className="sortable">
-                                        Cursos <SortIcon column="courses" />
+                                        Cursos {sortIcon('courses')}
                                     </th>
                                     <th onClick={() => handleSort('grade')} className="sortable">
-                                        Promedio <SortIcon column="grade" />
+                                        Promedio parcial {sortIcon('grade')}
                                     </th>
-                                    <th>Malla</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -236,7 +221,6 @@ export default function StudentSearch({ gradesData, onStudentSelect, onDemograph
                                         <td className={parseFloat(student.avgGrade) >= 4.0 ? 'grade-pass' : 'grade-fail'}>
                                             {student.avgGrade}
                                         </td>
-                                        <td>{student.malla}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -258,111 +242,6 @@ export default function StudentSearch({ gradesData, onStudentSelect, onDemograph
 
             {searchResult?.success && (
                 <div className="demographic-form">
-                    <h3 className="subsection-title">
-                        <Users size={20} />
-                        Datos Demográficos
-                    </h3>
-                    <p className="hint-text">Completa estos datos para calcular el índice demográfico (5%)</p>
-
-                    <div className="demographic-grid">
-                        <div className="form-group">
-                            <label>
-                                <User size={16} />
-                                Género
-                            </label>
-                            <div className="radio-group">
-                                <label className="radio-label">
-                                    <input
-                                        type="radio"
-                                        name="genero"
-                                        value="mujer"
-                                        checked={demographic.genero === 'mujer'}
-                                        onChange={(e) => handleDemographicChange('genero', e.target.value)}
-                                    />
-                                    <span>Mujer</span>
-                                </label>
-                                <label className="radio-label">
-                                    <input
-                                        type="radio"
-                                        name="genero"
-                                        value="hombre"
-                                        checked={demographic.genero === 'hombre'}
-                                        onChange={(e) => handleDemographicChange('genero', e.target.value)}
-                                    />
-                                    <span>Hombre</span>
-                                </label>
-                                <label className="radio-label">
-                                    <input
-                                        type="radio"
-                                        name="genero"
-                                        value="otro"
-                                        checked={demographic.genero === 'otro'}
-                                        onChange={(e) => handleDemographicChange('genero', e.target.value)}
-                                    />
-                                    <span>Otro</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div className="form-group">
-                            <label>
-                                <MapPin size={16} />
-                                Ciudad de Origen
-                            </label>
-                            <div className="radio-group">
-                                <label className="radio-label">
-                                    <input
-                                        type="radio"
-                                        name="ciudad"
-                                        value="santiago"
-                                        checked={demographic.ciudad === 'santiago'}
-                                        onChange={(e) => handleDemographicChange('ciudad', e.target.value)}
-                                    />
-                                    <span>Santiago</span>
-                                </label>
-                                <label className="radio-label">
-                                    <input
-                                        type="radio"
-                                        name="ciudad"
-                                        value="otra"
-                                        checked={demographic.ciudad === 'otra'}
-                                        onChange={(e) => handleDemographicChange('ciudad', e.target.value)}
-                                    />
-                                    <span>Fuera de Santiago</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div className="form-group">
-                            <label>
-                                <School size={16} />
-                                Tipo de Colegio
-                            </label>
-                            <div className="radio-group">
-                                <label className="radio-label">
-                                    <input
-                                        type="radio"
-                                        name="tipoColegio"
-                                        value="publico"
-                                        checked={demographic.tipoColegio === 'publico'}
-                                        onChange={(e) => handleDemographicChange('tipoColegio', e.target.value)}
-                                    />
-                                    <span>Público/Municipal</span>
-                                </label>
-                                <label className="radio-label">
-                                    <input
-                                        type="radio"
-                                        name="tipoColegio"
-                                        value="privado"
-                                        checked={demographic.tipoColegio === 'privado'}
-                                        onChange={(e) => handleDemographicChange('tipoColegio', e.target.value)}
-                                    />
-                                    <span>Privado</span>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
                     <button onClick={handleCalculate} className="btn btn-primary btn-lg">
                         Calcular Indicador de Egreso
                     </button>

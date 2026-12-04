@@ -1,0 +1,1373 @@
+{
+  "2015": {
+    "id": "2015",
+    "archivo": "PLAN DE ESTUDIO KINE 2015 DGD -.xlsx",
+    "hoja": "Table 1",
+    "semestres_totales": 10,
+    "semestres": [
+      {
+        "semestre": 1,
+        "asignaturas": [
+          {
+            "codigo": "KINE1010",
+            "nombre": "Introducción a la Kinesiología",
+            "materia": "KINE",
+            "curso": "1010",
+            "sct": 5,
+            "requisito": "Ingreso",
+            "fila": 4
+          },
+          {
+            "codigo": "QUIM1012",
+            "nombre": "Bases Bioquímicas*",
+            "materia": "QUIM",
+            "curso": "1012",
+            "sct": 9,
+            "requisito": "Ingreso",
+            "fila": 5
+          },
+          {
+            "codigo": "ANAT1001",
+            "nombre": "Anatomía del Aparato Locomotor **",
+            "materia": "ANAT",
+            "curso": "1001",
+            "sct": 8,
+            "requisito": "Ingreso",
+            "fila": 6
+          },
+          {
+            "codigo": "FIPL1300",
+            "nombre": "Pensamiento Lógico Matemático",
+            "materia": "FIPL",
+            "curso": "1300",
+            "sct": 4,
+            "requisito": "Ingreso",
+            "fila": 7
+          },
+          {
+            "codigo": "FIGP1100",
+            "nombre": "Gestión Personal",
+            "materia": "FIGP",
+            "curso": "1100",
+            "sct": 4,
+            "requisito": "Ingreso",
+            "fila": 8
+          }
+        ]
+      },
+      {
+        "semestre": 2,
+        "asignaturas": [
+          {
+            "codigo": "KINE1021",
+            "nombre": "Estructura y Función **",
+            "materia": "KINE",
+            "curso": "1021",
+            "sct": 8,
+            "requisito": "Bases Bioquímicas",
+            "fila": 10
+          },
+          {
+            "codigo": "FIMH1001",
+            "nombre": "Fundamentos del Movimiento Humano *",
+            "materia": "FIMH",
+            "curso": "1001",
+            "sct": 8,
+            "requisito": "-",
+            "fila": 11
+          },
+          {
+            "codigo": "KINE1020",
+            "nombre": "Psicología y aspectos bioéticos",
+            "materia": "KINE",
+            "curso": "1020",
+            "sct": 6,
+            "requisito": "-",
+            "fila": 12
+          },
+          {
+            "codigo": "FIEO1200",
+            "nombre": "Expresión oral y escrita",
+            "materia": "FIEO",
+            "curso": "1200",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 13
+          },
+          {
+            "codigo": "FIHB1400",
+            "nombre": "Herramientas básicas para el trabajo científico",
+            "materia": "FIHB",
+            "curso": "1400",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 14
+          }
+        ]
+      },
+      {
+        "semestre": 3,
+        "asignaturas": [
+          {
+            "codigo": "KINE1032",
+            "nombre": "Neurofisiología",
+            "materia": "KINE",
+            "curso": "1032",
+            "sct": 6,
+            "requisito": "Estructura y Función",
+            "fila": 16
+          },
+          {
+            "codigo": "KINE1031",
+            "nombre": "Biomecánica Aplicada",
+            "materia": "KINE",
+            "curso": "1031",
+            "sct": 6,
+            "requisito": "Fundamentos del Movimiento Humano",
+            "fila": 17
+          },
+          {
+            "codigo": "KINE1033",
+            "nombre": "Fisiopatología Humana",
+            "materia": "KINE",
+            "curso": "1033",
+            "sct": 6,
+            "requisito": "Estructura y Función",
+            "fila": 18
+          },
+          {
+            "codigo": "GSPU1001",
+            "nombre": "Gestión y Salud Pública **",
+            "materia": "GSPU",
+            "curso": "1001",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 19
+          },
+          {
+            "codigo": "FG1",
+            "nombre": "Formación General",
+            "materia": "FG",
+            "curso": "1",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 20
+          },
+          {
+            "codigo": "INGT1100",
+            "nombre": "Inglés I",
+            "materia": "INGT",
+            "curso": "1100",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 21
+          }
+        ]
+      },
+      {
+        "semestre": 4,
+        "asignaturas": [
+          {
+            "codigo": "KINE1040",
+            "nombre": "Práctica Integrada I",
+            "materia": "KINE",
+            "curso": "1040",
+            "sct": 4,
+            "requisito": "Estructura y Función - Biomecánica Aplicada",
+            "fila": 23
+          },
+          {
+            "codigo": "KINE1042",
+            "nombre": "Semiología Neurológica e Imagenología",
+            "materia": "KINE",
+            "curso": "1042",
+            "sct": 6,
+            "requisito": "-",
+            "fila": 24
+          },
+          {
+            "codigo": "KINE1041",
+            "nombre": "Movimiento Humano",
+            "materia": "KINE",
+            "curso": "1041",
+            "sct": 6,
+            "requisito": "Biomecánica Aplicada",
+            "fila": 25
+          },
+          {
+            "codigo": "KINE1043",
+            "nombre": "Patología y Aspectos Farmacológicos",
+            "materia": "KINE",
+            "curso": "1043",
+            "sct": 6,
+            "requisito": "-",
+            "fila": 26
+          },
+          {
+            "codigo": "FG2",
+            "nombre": "Formación General",
+            "materia": "FG",
+            "curso": "2",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 27
+          },
+          {
+            "codigo": "INGT1200",
+            "nombre": "Inglés II",
+            "materia": "INGT",
+            "curso": "1200",
+            "sct": 4,
+            "requisito": "Inglés I",
+            "fila": 28
+          }
+        ]
+      },
+      {
+        "semestre": 5,
+        "asignaturas": [
+          {
+            "codigo": "KINE1050",
+            "nombre": "Practica Integrada II",
+            "materia": "KINE",
+            "curso": "1050",
+            "sct": 6,
+            "requisito": "-",
+            "fila": 30
+          },
+          {
+            "codigo": "KINE1052",
+            "nombre": "Control Motor",
+            "materia": "KINE",
+            "curso": "1052",
+            "sct": 8,
+            "requisito": "-",
+            "fila": 31
+          },
+          {
+            "codigo": "KINE1051",
+            "nombre": "Semiología Traumatológica e Imagenología",
+            "materia": "KINE",
+            "curso": "1051",
+            "sct": 8,
+            "requisito": "-",
+            "fila": 32
+          },
+          {
+            "codigo": "FG3",
+            "nombre": "Formación General",
+            "materia": "FG",
+            "curso": "3",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 33
+          },
+          {
+            "codigo": "INGT1300",
+            "nombre": "Inglés III",
+            "materia": "INGT",
+            "curso": "1300",
+            "sct": 4,
+            "requisito": "Inglés II",
+            "fila": 34
+          }
+        ]
+      },
+      {
+        "semestre": 6,
+        "asignaturas": [
+          {
+            "codigo": "KINE1061",
+            "nombre": "Evaluación del Desarrollo Normal",
+            "materia": "KINE",
+            "curso": "1061",
+            "sct": 8,
+            "requisito": "-",
+            "fila": 36
+          },
+          {
+            "codigo": "KINE1060",
+            "nombre": "Evaluación del Aparato Locomotor",
+            "materia": "KINE",
+            "curso": "1060",
+            "sct": 8,
+            "requisito": "-",
+            "fila": 37
+          },
+          {
+            "codigo": "KINE1062",
+            "nombre": "Fisiología Clínica del Ejercicio",
+            "materia": "KINE",
+            "curso": "1062",
+            "sct": 6,
+            "requisito": "-",
+            "fila": 38
+          },
+          {
+            "codigo": "EPBI1001",
+            "nombre": "Epidemiología y Bioestadistica **",
+            "materia": "EPBI",
+            "curso": "1001",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 39
+          },
+          {
+            "codigo": "INGT1400",
+            "nombre": "Inglés IV",
+            "materia": "INGT",
+            "curso": "1400",
+            "sct": 4,
+            "requisito": "Inglés III",
+            "fila": 40
+          }
+        ]
+      },
+      {
+        "semestre": 7,
+        "asignaturas": [
+          {
+            "codigo": "KINE1071",
+            "nombre": "Evaluación del Desarrollo Neuromotor Atipico",
+            "materia": "KINE",
+            "curso": "1071",
+            "sct": 7,
+            "requisito": "Evaluación del Desarrollo Normal",
+            "fila": 42
+          },
+          {
+            "codigo": "KINE1070",
+            "nombre": "Ejercicio Terapuetico en Aparato Locomotor",
+            "materia": "KINE",
+            "curso": "1070",
+            "sct": 7,
+            "requisito": "Evaluación del Aparato Locomotor",
+            "fila": 43
+          },
+          {
+            "codigo": "KINE1072",
+            "nombre": "Evaluación Cardiorespiratoria e imagenología",
+            "materia": "KINE",
+            "curso": "1072",
+            "sct": 7,
+            "requisito": "-",
+            "fila": 44
+          },
+          {
+            "codigo": "MECI1001",
+            "nombre": "Método Científico y Proyecto en Salud **",
+            "materia": "MECI",
+            "curso": "1001",
+            "sct": 5,
+            "requisito": "-",
+            "fila": 45
+          },
+          {
+            "codigo": "FG4",
+            "nombre": "Formación General",
+            "materia": "FG",
+            "curso": "4",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 46
+          }
+        ]
+      },
+      {
+        "semestre": 8,
+        "asignaturas": [
+          {
+            "codigo": "KINE1080",
+            "nombre": "Gerontokinesiología",
+            "materia": "KINE",
+            "curso": "1080",
+            "sct": 4,
+            "requisito": "Evaluación del Aparato Locomotor",
+            "fila": 48
+          },
+          {
+            "codigo": "KINE1082",
+            "nombre": "Intervención Kinésica Neuromotora",
+            "materia": "KINE",
+            "curso": "1082",
+            "sct": 8,
+            "requisito": "Evaluación del Desarrollo Neuromotor Atipico",
+            "fila": 49
+          },
+          {
+            "codigo": "KINE1081",
+            "nombre": "Intervención Kinésica en Aparato Locomotor",
+            "materia": "KINE",
+            "curso": "1081",
+            "sct": 7,
+            "requisito": "Ejercicio Terapeutico en Aparato Locomotor",
+            "fila": 50
+          },
+          {
+            "codigo": "KINE1083",
+            "nombre": "Intervención Kinésica Cardiorespiratoria",
+            "materia": "KINE",
+            "curso": "1083",
+            "sct": 7,
+            "requisito": "Evaluación Cardiorespiratoria e imagenología",
+            "fila": 51
+          },
+          {
+            "codigo": "KINE1084",
+            "nombre": "Intervención Kinésica por medio de Agentes Físicos",
+            "materia": "KINE",
+            "curso": "1084",
+            "sct": 4,
+            "requisito": "-",
+            "fila": 52
+          }
+        ]
+      },
+      {
+        "semestre": 9,
+        "asignaturas": [
+          {
+            "codigo": "KINE1090",
+            "nombre": "Internado profesional I",
+            "materia": "KINE",
+            "curso": "1090",
+            "sct": 15,
+            "requisito": "240 SCT",
+            "fila": 54
+          },
+          {
+            "codigo": "KINE1091",
+            "nombre": "Internado profesional II",
+            "materia": "KINE",
+            "curso": "1091",
+            "sct": 15,
+            "requisito": "-",
+            "fila": 55
+          }
+        ]
+      },
+      {
+        "semestre": 10,
+        "asignaturas": [
+          {
+            "codigo": "KINE1100",
+            "nombre": "Internado profesional III",
+            "materia": "KINE",
+            "curso": "1100",
+            "sct": 15,
+            "requisito": "-",
+            "fila": 57
+          },
+          {
+            "codigo": "KINE1101",
+            "nombre": "Internado profesional IV",
+            "materia": "KINE",
+            "curso": "1101",
+            "sct": 15,
+            "requisito": "-",
+            "fila": 58
+          }
+        ]
+      }
+    ]
+  },
+  "2025": {
+    "id": "2025",
+    "archivo": "PLAN DE ESTUDIOS KINE 2025 -.xlsx",
+    "hoja": "Hoja1",
+    "semestres_totales": 10,
+    "semestres": [
+      {
+        "semestre": 1,
+        "asignaturas": [
+          {
+            "codigo": "KINE1011",
+            "nombre": "Introducción a la Kinesiología",
+            "materia": "KINE",
+            "curso": "1011",
+            "sct": 8,
+            "requisito": null,
+            "fila": 13
+          },
+          {
+            "codigo": "KINE1012",
+            "nombre": "Fundamentos para la Vida",
+            "materia": "KINE",
+            "curso": "1012",
+            "sct": 8,
+            "requisito": null,
+            "fila": 14
+          },
+          {
+            "codigo": "KINE1013",
+            "nombre": "Anatomía del Aparato Locomotor [6]",
+            "materia": "KINE",
+            "curso": "1013",
+            "sct": 5,
+            "requisito": null,
+            "fila": 15
+          },
+          {
+            "codigo": "BIOE1004",
+            "nombre": "Bioética [6]",
+            "materia": "BIOE",
+            "curso": "1004",
+            "sct": 4,
+            "requisito": null,
+            "fila": 16
+          },
+          {
+            "codigo": "FIPL1300",
+            "nombre": "Pensamiento Lógico Matemático [2]",
+            "materia": "FIPL",
+            "curso": "1300",
+            "sct": 4,
+            "requisito": null,
+            "fila": 17
+          }
+        ]
+      },
+      {
+        "semestre": 2,
+        "asignaturas": [
+          {
+            "codigo": "KINE1022",
+            "nombre": "Práctica Integrada I – Psicología y Aspectos Comunicacionales",
+            "materia": "KINE",
+            "curso": "1022",
+            "sct": 7,
+            "requisito": null,
+            "fila": 19
+          },
+          {
+            "codigo": "QUIM1021",
+            "nombre": "Fundamentos Químicos y Metabólicos [5]",
+            "materia": "QUIM",
+            "curso": "1021",
+            "sct": 7,
+            "requisito": "Fundamentos para la Vida",
+            "fila": 20
+          },
+          {
+            "codigo": "ESFU1002",
+            "nombre": "Estructura y Función I [6]",
+            "materia": "ESFU",
+            "curso": "1002",
+            "sct": 7,
+            "requisito": null,
+            "fila": 21
+          },
+          {
+            "codigo": "FIMH1002",
+            "nombre": "Fundamentos del Movimiento Humano [5]",
+            "materia": "FIMH",
+            "curso": "1002",
+            "sct": 6,
+            "requisito": null,
+            "fila": 22
+          },
+          {
+            "codigo": "FIEO1200",
+            "nombre": "Expresión Oral y Escrita [2]",
+            "materia": "FIEO",
+            "curso": "1200",
+            "sct": 4,
+            "requisito": null,
+            "fila": 23
+          }
+        ]
+      },
+      {
+        "semestre": 3,
+        "asignaturas": [
+          {
+            "codigo": "KINE1035",
+            "nombre": "Práctica Integrada II – Herramientas Biopsicosociales",
+            "materia": "KINE",
+            "curso": "1035",
+            "sct": 6,
+            "requisito": "Práctica Integrada I – Psicología y Aspectos Comunicacionales / Anatomía del Aparato Locomotor",
+            "fila": 25
+          },
+          {
+            "codigo": "ESFU1003",
+            "nombre": "Estructura y Función II [6]",
+            "materia": "ESFU",
+            "curso": "1003",
+            "sct": 7,
+            "requisito": null,
+            "fila": 26
+          },
+          {
+            "codigo": "KINE1034",
+            "nombre": "Neurofisiología",
+            "materia": "KINE",
+            "curso": "1034",
+            "sct": 6,
+            "requisito": "Estructura y Función I",
+            "fila": 27
+          },
+          {
+            "codigo": "KINE1036",
+            "nombre": "Biomecánica Aplicada",
+            "materia": "KINE",
+            "curso": "1036",
+            "sct": 7,
+            "requisito": "Fundamentos del Movimiento Humano",
+            "fila": 28
+          },
+          {
+            "codigo": "INGT1100",
+            "nombre": "Inglés I [3]",
+            "materia": "INGT",
+            "curso": "1100",
+            "sct": 4,
+            "requisito": null,
+            "fila": 29
+          }
+        ]
+      },
+      {
+        "semestre": 4,
+        "asignaturas": [
+          {
+            "codigo": "KINE1045",
+            "nombre": "Práctica Integrada III - Comunitaria",
+            "materia": "KINE",
+            "curso": "1045",
+            "sct": 6,
+            "requisito": null,
+            "fila": 31
+          },
+          {
+            "codigo": "KINE1044",
+            "nombre": "Fisiopatología y Farmacología",
+            "materia": "KINE",
+            "curso": "1044",
+            "sct": 8,
+            "requisito": "Estructura y Función II",
+            "fila": 32
+          },
+          {
+            "codigo": "KINE1046",
+            "nombre": "Movimiento Humano",
+            "materia": "KINE",
+            "curso": "1046",
+            "sct": 7,
+            "requisito": null,
+            "fila": 33
+          },
+          {
+            "codigo": "GSPU1002",
+            "nombre": "Gestión y Salud Pública",
+            "materia": "GSPU",
+            "curso": "1002",
+            "sct": 5,
+            "requisito": null,
+            "fila": 34
+          },
+          {
+            "codigo": "INGT1200",
+            "nombre": "Inglés II [3]",
+            "materia": "INGT",
+            "curso": "1200",
+            "sct": 4,
+            "requisito": "Inglés I",
+            "fila": 35
+          }
+        ]
+      },
+      {
+        "semestre": 5,
+        "asignaturas": [
+          {
+            "codigo": "KINE1055",
+            "nombre": "Práctica Integrada IV - Destrezas Kinésicas",
+            "materia": "KINE",
+            "curso": "1055",
+            "sct": 5,
+            "requisito": null,
+            "fila": 37
+          },
+          {
+            "codigo": "KINE1053",
+            "nombre": "Semiología Clínica Imagenología",
+            "materia": "KINE",
+            "curso": "1053",
+            "sct": 12,
+            "requisito": null,
+            "fila": 38
+          },
+          {
+            "codigo": "KINE1054",
+            "nombre": "Control Motor",
+            "materia": "KINE",
+            "curso": "1054",
+            "sct": 5,
+            "requisito": null,
+            "fila": 39
+          },
+          {
+            "codigo": "INGT1300",
+            "nombre": "Inglés III [3]",
+            "materia": "INGT",
+            "curso": "1300",
+            "sct": 4,
+            "requisito": "Inglés II",
+            "fila": 40
+          },
+          {
+            "codigo": "FG1",
+            "nombre": "Formación General [4]",
+            "materia": "FG",
+            "curso": "1",
+            "sct": 4,
+            "requisito": null,
+            "fila": 41
+          }
+        ]
+      },
+      {
+        "semestre": 6,
+        "asignaturas": [
+          {
+            "codigo": "KINE1065",
+            "nombre": "Práctica Integrada V - Evaluación Kinésica",
+            "materia": "KINE",
+            "curso": "1065",
+            "sct": 5,
+            "requisito": "Práctica Integrada IV - Destrezas Kinésicas",
+            "fila": 43
+          },
+          {
+            "codigo": "KINE1063",
+            "nombre": "Fisiología Clínica del Ejercicio",
+            "materia": "KINE",
+            "curso": "1063",
+            "sct": 7,
+            "requisito": null,
+            "fila": 44
+          },
+          {
+            "codigo": "KINE1064",
+            "nombre": "Aprendizaje y Desarrollo Motor",
+            "materia": "KINE",
+            "curso": "1064",
+            "sct": 8,
+            "requisito": null,
+            "fila": 45
+          },
+          {
+            "codigo": "EPBI1002",
+            "nombre": "Epidemiología y Bioestadística [6]",
+            "materia": "EPBI",
+            "curso": "1002",
+            "sct": 6,
+            "requisito": null,
+            "fila": 46
+          },
+          {
+            "codigo": "INGT1400",
+            "nombre": "Inglés IV [3]",
+            "materia": "INGT",
+            "curso": "1400",
+            "sct": 4,
+            "requisito": "Inglés III",
+            "fila": 47
+          }
+        ]
+      },
+      {
+        "semestre": 7,
+        "asignaturas": [
+          {
+            "codigo": "KINE1075",
+            "nombre": "Práctica Integrada VI - Razonamiento Clínico",
+            "materia": "KINE",
+            "curso": "1075",
+            "sct": 4,
+            "requisito": null,
+            "fila": 49
+          },
+          {
+            "codigo": "KINE1073",
+            "nombre": "Evaluación Kinésica",
+            "materia": "KINE",
+            "curso": "1073",
+            "sct": 14,
+            "requisito": "Semiología Clínica Imagenología",
+            "fila": 50
+          },
+          {
+            "codigo": "KINE1074",
+            "nombre": "Inclusión y Discapacidad",
+            "materia": "KINE",
+            "curso": "1074",
+            "sct": 4,
+            "requisito": null,
+            "fila": 51
+          },
+          {
+            "codigo": "KINE1076",
+            "nombre": "Método Científico y Proyecto en Salud",
+            "materia": "KINE",
+            "curso": "1076",
+            "sct": 4,
+            "requisito": "Epidemiología y Bioestadística",
+            "fila": 52
+          },
+          {
+            "codigo": "FG2",
+            "nombre": "Formación General [4]",
+            "materia": "FG",
+            "curso": "2",
+            "sct": 4,
+            "requisito": null,
+            "fila": 53
+          }
+        ]
+      },
+      {
+        "semestre": 8,
+        "asignaturas": [
+          {
+            "codigo": "KINE1085",
+            "nombre": "Práctica Integrada VII - Intervención Kinésica Integral",
+            "materia": "KINE",
+            "curso": "1085",
+            "sct": 4,
+            "requisito": "Práctica Integrada VI - Evaluación Kinésica",
+            "fila": 55
+          },
+          {
+            "codigo": "KINE1086",
+            "nombre": "Intervención Kinésica",
+            "materia": "KINE",
+            "curso": "1086",
+            "sct": 15,
+            "requisito": "Evaluación Kinésica",
+            "fila": 56
+          },
+          {
+            "codigo": "KINE1087",
+            "nombre": "Ejercicio Terapéutico Integral",
+            "materia": "KINE",
+            "curso": "1087",
+            "sct": 5,
+            "requisito": null,
+            "fila": 57
+          },
+          {
+            "codigo": "KINE1088",
+            "nombre": "Seminario de Grado",
+            "materia": "KINE",
+            "curso": "1088",
+            "sct": 6,
+            "requisito": "Método Científico y Proyecto en Salud",
+            "fila": 58
+          }
+        ]
+      },
+      {
+        "semestre": 9,
+        "asignaturas": [
+          {
+            "codigo": "KINE1092",
+            "nombre": "Internado Profesional I",
+            "materia": "KINE",
+            "curso": "1092",
+            "sct": 15,
+            "requisito": "hasta 8° sem aprobado",
+            "fila": 60
+          },
+          {
+            "codigo": "KINE1093",
+            "nombre": "Internado Profesional II",
+            "materia": "KINE",
+            "curso": "1093",
+            "sct": 15,
+            "requisito": "hasta 8° sem aprobado",
+            "fila": 61
+          }
+        ]
+      },
+      {
+        "semestre": 10,
+        "asignaturas": [
+          {
+            "codigo": "KINE1102",
+            "nombre": "Internado Profesional III",
+            "materia": "KINE",
+            "curso": "1102",
+            "sct": 15,
+            "requisito": "hasta 8° sem aprobado",
+            "fila": 63
+          },
+          {
+            "codigo": "KINE1103",
+            "nombre": "Internado Profesional IV",
+            "materia": "KINE",
+            "curso": "1103",
+            "sct": 15,
+            "requisito": "hasta 8° sem aprobado",
+            "fila": 64
+          }
+        ]
+      }
+    ]
+  },
+  "2026": {
+    "id": "2026",
+    "archivo": "Plan de Estudio KINE 2026.xlsx",
+    "hoja": "2. Plan de Estudios ",
+    "semestres_totales": 10,
+    "semestres": [
+      {
+        "semestre": 1,
+        "asignaturas": [
+          {
+            "codigo": "KINE1014",
+            "nombre": "Introducción a la Kinesiología",
+            "materia": "KINE",
+            "curso": "1014",
+            "sct": 7.035714285714286,
+            "requisito": null,
+            "fila": 15
+          },
+          {
+            "codigo": "BIOL1024",
+            "nombre": "Biología Celular y Genética [2]",
+            "materia": "BIOL",
+            "curso": "1024",
+            "sct": 7,
+            "requisito": null,
+            "fila": 16
+          },
+          {
+            "codigo": "FCDV1006",
+            "nombre": "Anatomía del Aparato Locomotor [2]",
+            "materia": "FCDV",
+            "curso": "1006",
+            "sct": 6,
+            "requisito": null,
+            "fila": 17
+          },
+          {
+            "codigo": "MTMA1017",
+            "nombre": "Matemáticas [2]",
+            "materia": "MTMA",
+            "curso": "1017",
+            "sct": 6.035714285714286,
+            "requisito": null,
+            "fila": 18
+          },
+          {
+            "codigo": "FISD1200",
+            "nombre": "TIC para la Sociedad Digital",
+            "materia": "FISD",
+            "curso": "1200",
+            "sct": 2.982142857142857,
+            "requisito": null,
+            "fila": 19
+          }
+        ]
+      },
+      {
+        "semestre": 2,
+        "asignaturas": [
+          {
+            "codigo": "KINE1023",
+            "nombre": "Práctica Integrada I - Psicología y Aspectos Comunicacionales",
+            "materia": "KINE",
+            "curso": "1023",
+            "sct": 7.035714285714286,
+            "requisito": null,
+            "fila": 21
+          },
+          {
+            "codigo": "QUIM1033",
+            "nombre": "Química y Bioquímica [2]",
+            "materia": "QUIM",
+            "curso": "1033",
+            "sct": 7,
+            "requisito": null,
+            "fila": 22
+          },
+          {
+            "codigo": "FCDV1007",
+            "nombre": "Estructura y Función I [2]",
+            "materia": "FCDV",
+            "curso": "1007",
+            "sct": 7.035714285714286,
+            "requisito": null,
+            "fila": 23
+          },
+          {
+            "codigo": "FSMH1001",
+            "nombre": "Fundamentos del Movimiento Humano",
+            "materia": "FSMH",
+            "curso": "1001",
+            "sct": 6.964285714285714,
+            "requisito": null,
+            "fila": 24
+          },
+          {
+            "codigo": "FISI1100",
+            "nombre": "Comunicación Integral",
+            "materia": "FISI",
+            "curso": "1100",
+            "sct": 3.0535714285714284,
+            "requisito": null,
+            "fila": 25
+          }
+        ]
+      },
+      {
+        "semestre": 3,
+        "asignaturas": [
+          {
+            "codigo": "KINE1037",
+            "nombre": "Práctica Integrada II - Herramientas Biopsicosociales",
+            "materia": "KINE",
+            "curso": "1037",
+            "sct": 7,
+            "requisito": "Práctica Integrada I - Anatomía del Aparato Locomotor",
+            "fila": 27
+          },
+          {
+            "codigo": "KINE1038",
+            "nombre": "Neurofisiología",
+            "materia": "KINE",
+            "curso": "1038",
+            "sct": 7,
+            "requisito": "Estructura y Función I",
+            "fila": 28
+          },
+          {
+            "codigo": "FCDV1008",
+            "nombre": "Estructura y Función II [2]",
+            "materia": "FCDV",
+            "curso": "1008",
+            "sct": 7.035714285714286,
+            "requisito": null,
+            "fila": 29
+          },
+          {
+            "codigo": "KINE1039",
+            "nombre": "Biomecánica Aplicada",
+            "materia": "KINE",
+            "curso": "1039",
+            "sct": 7.035714285714286,
+            "requisito": "Fundamentos del Movimeinto Humano",
+            "fila": 30
+          },
+          {
+            "codigo": "FIRP1300",
+            "nombre": "Habilidades para la Resolución de Problemas",
+            "materia": "FIRP",
+            "curso": "1300",
+            "sct": 2.9107142857142856,
+            "requisito": null,
+            "fila": 31
+          }
+        ]
+      },
+      {
+        "semestre": 4,
+        "asignaturas": [
+          {
+            "codigo": "KINE1048",
+            "nombre": "Práctica Integrada III - Comunitaria",
+            "materia": "KINE",
+            "curso": "1048",
+            "sct": 6,
+            "requisito": null,
+            "fila": 33
+          },
+          {
+            "codigo": "KINE1049",
+            "nombre": "Fisiopatología y Farmacología",
+            "materia": "KINE",
+            "curso": "1049",
+            "sct": 7,
+            "requisito": "Estructura y Función II",
+            "fila": 34
+          },
+          {
+            "codigo": "KINE1140",
+            "nombre": "Movimiento Humano",
+            "materia": "KINE",
+            "curso": "1140",
+            "sct": 7,
+            "requisito": null,
+            "fila": 35
+          },
+          {
+            "codigo": "FCDV1005",
+            "nombre": "Salud Púbica y Epidemiología [2]",
+            "materia": "FCDV",
+            "curso": "1005",
+            "sct": 5.982142857142857,
+            "requisito": null,
+            "fila": 36
+          },
+          {
+            "codigo": "INGT1010",
+            "nombre": "Inglés para la Interculturalidad I",
+            "materia": "INGT",
+            "curso": "1010",
+            "sct": 2.875,
+            "requisito": null,
+            "fila": 37
+          }
+        ]
+      },
+      {
+        "semestre": 5,
+        "asignaturas": [
+          {
+            "codigo": "KINE1056",
+            "nombre": "Práctica Integrada IV - Destrezas Kinésicas",
+            "materia": "KINE",
+            "curso": "1056",
+            "sct": 4,
+            "requisito": null,
+            "fila": 39
+          },
+          {
+            "codigo": "KINE1057",
+            "nombre": "Semiología Clínica - Imagenología",
+            "materia": "KINE",
+            "curso": "1057",
+            "sct": 14.035714285714286,
+            "requisito": null,
+            "fila": 40
+          },
+          {
+            "codigo": "KINE1058",
+            "nombre": "Control Motor",
+            "materia": "KINE",
+            "curso": "1058",
+            "sct": 5,
+            "requisito": null,
+            "fila": 41
+          },
+          {
+            "codigo": "FCDV1004",
+            "nombre": "Bioética [2]",
+            "materia": "FCDV",
+            "curso": "1004",
+            "sct": 4,
+            "requisito": null,
+            "fila": 42
+          },
+          {
+            "codigo": "INGT1020",
+            "nombre": "Inglés para la Interculturalidad II",
+            "materia": "INGT",
+            "curso": "1020",
+            "sct": 2.875,
+            "requisito": "Inglés para la Interculturalidad I",
+            "fila": 43
+          }
+        ]
+      },
+      {
+        "semestre": 6,
+        "asignaturas": [
+          {
+            "codigo": "KINE1066",
+            "nombre": "Práctica Integrada V - Evaluación Kinésica",
+            "materia": "KINE",
+            "curso": "1066",
+            "sct": 6.035714285714286,
+            "requisito": "Práctica Integrada IV - Destrezas Kinésicas",
+            "fila": 45
+          },
+          {
+            "codigo": "KINE1067",
+            "nombre": "Fisiología Clínica del Ejercicio",
+            "materia": "KINE",
+            "curso": "1067",
+            "sct": 6.964285714285714,
+            "requisito": null,
+            "fila": 46
+          },
+          {
+            "codigo": "KINE1068",
+            "nombre": "Aprendizaje y Desarrollo Motor",
+            "materia": "KINE",
+            "curso": "1068",
+            "sct": 8,
+            "requisito": null,
+            "fila": 47
+          },
+          {
+            "codigo": "FCDV1003",
+            "nombre": "Método Científico y Bioestadística [2]",
+            "materia": "FCDV",
+            "curso": "1003",
+            "sct": 6,
+            "requisito": null,
+            "fila": 48
+          },
+          {
+            "codigo": "INGT1030",
+            "nombre": "Inglés para la Interculturalidad III",
+            "materia": "INGT",
+            "curso": "1030",
+            "sct": 3.0535714285714284,
+            "requisito": "Inglés para la Interculturalidad II",
+            "fila": 49
+          }
+        ]
+      },
+      {
+        "semestre": 7,
+        "asignaturas": [
+          {
+            "codigo": "KINE1077",
+            "nombre": "Práctica Integrada VI - Razonamiento Clínico",
+            "materia": "KINE",
+            "curso": "1077",
+            "sct": 5,
+            "requisito": null,
+            "fila": 51
+          },
+          {
+            "codigo": "KINE1078",
+            "nombre": "Evaluación Kinésica",
+            "materia": "KINE",
+            "curso": "1078",
+            "sct": 14,
+            "requisito": "Semiología Clínica e Imagenología",
+            "fila": 52
+          },
+          {
+            "codigo": "KINE1079",
+            "nombre": "Inclusión y Discapacidad",
+            "materia": "KINE",
+            "curso": "1079",
+            "sct": 4.035714285714286,
+            "requisito": null,
+            "fila": 53
+          },
+          {
+            "codigo": "KINE1170",
+            "nombre": "Metodología de la Investigación  y Proyecto de Grado",
+            "materia": "KINE",
+            "curso": "1170",
+            "sct": 3.9642857142857144,
+            "requisito": "Método Científico y Bioestadística [2]",
+            "fila": 54
+          },
+          {
+            "codigo": "FG1",
+            "nombre": "Formación General I",
+            "materia": "FG",
+            "curso": "1",
+            "sct": 2.9107142857142856,
+            "requisito": null,
+            "fila": 55
+          }
+        ]
+      },
+      {
+        "semestre": 8,
+        "asignaturas": [
+          {
+            "codigo": "KINE1089",
+            "nombre": "Práctica Integrada VII - Intervención Kinésica Integral",
+            "materia": "KINE",
+            "curso": "1089",
+            "sct": 4,
+            "requisito": "Práctica Integrada VI - Razonamiento Clínico",
+            "fila": 57
+          },
+          {
+            "codigo": "KINE1180",
+            "nombre": "Intervención Kinésica",
+            "materia": "KINE",
+            "curso": "1180",
+            "sct": 14.035714285714286,
+            "requisito": "Evaluación Kinésica",
+            "fila": 58
+          },
+          {
+            "codigo": "KINE1181",
+            "nombre": "Ejercicio Terapéutico Integral",
+            "materia": "KINE",
+            "curso": "1181",
+            "sct": 5,
+            "requisito": null,
+            "fila": 59
+          },
+          {
+            "codigo": "KINE1182",
+            "nombre": "Seminario de Grado",
+            "materia": "KINE",
+            "curso": "1182",
+            "sct": 4,
+            "requisito": "Metodología de la Investigación  y Proyecto de Grado",
+            "fila": 60
+          },
+          {
+            "codigo": "FG2",
+            "nombre": "Formación General II",
+            "materia": "FG",
+            "curso": "2",
+            "sct": 2.9107142857142856,
+            "requisito": null,
+            "fila": 61
+          }
+        ]
+      },
+      {
+        "semestre": 9,
+        "asignaturas": [
+          {
+            "codigo": "KINE1094",
+            "nombre": "Internado Músculo - Esquelético",
+            "materia": "KINE",
+            "curso": "1094",
+            "sct": 15.053571428571429,
+            "requisito": "Hasta 8° semestre aprobado",
+            "fila": 63
+          },
+          {
+            "codigo": "KINE1095",
+            "nombre": "Internado Cardiorrespiratorio",
+            "materia": "KINE",
+            "curso": "1095",
+            "sct": 15.053571428571429,
+            "requisito": "Hasta 8° semestre aprobado",
+            "fila": 64
+          }
+        ]
+      },
+      {
+        "semestre": 10,
+        "asignaturas": [
+          {
+            "codigo": "KINE1104",
+            "nombre": "Internado Neurorrehabilitación",
+            "materia": "KINE",
+            "curso": "1104",
+            "sct": 15.053571428571429,
+            "requisito": "Hasta 8° semestre aprobado",
+            "fila": 66
+          },
+          {
+            "codigo": "KINE1105",
+            "nombre": "Internado Comunitario",
+            "materia": "KINE",
+            "curso": "1105",
+            "sct": 15.053571428571429,
+            "requisito": "Hasta 8° semestre aprobado",
+            "fila": 67
+          }
+        ]
+      }
+    ]
+  }
+}

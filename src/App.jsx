@@ -1,20 +1,30 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { GraduationCap, Database, BarChart3, Sun, Moon } from 'lucide-react';
 import FileUpload from './components/FileUpload';
 import StudentSearch from './components/StudentSearch';
 import Dashboard from './components/Dashboard';
-import { enrichGradesWithTraza } from './utils/parsers';
+import { consolidateGradeRecords, getOrigin, getStudentRecords } from './utils/parsers';
+import { criticalityForPlan } from './utils/criticality';
+import plans from './data/planes.json';
+import { automaticResidence, effectiveResidence } from './utils/residencia';
+import historical from '../public/criticidad_kine_default.json';
 import uvmLogo from './assets/uvm-logo.png';
 import './App.css';
 
 function App() {
   const [loadedFiles, setLoadedFiles] = useState({});
-  const [gradesData, setGradesData] = useState([]);
-  const [criticalityData, setCriticalityData] = useState(null);
-  const [curriculumData, setCurriculumData] = useState(null);
-  const [selectedStudent, setSelectedStudent] = useState(null);
-  const [demographicData, setDemographicData] = useState(null);
+  const [gradeFiles, setGradeFiles] = useState({});
+  const [catalogs, setCatalogs] = useState({});
+  const [customPlan, setCustomPlan] = useState(null);
+  const [planId, setPlanId] = useState('2015');
+  const [origins, setOrigins] = useState(null);
+  const gradesData = useMemo(() => consolidateGradeRecords(Object.values(gradeFiles).flat()), [gradeFiles]);
+  const curriculumData = planId === 'personalizada' ? customPlan : plans[planId];
+  const criticalityData = useMemo(() => criticalityForPlan(planId, historical, catalogs), [planId, catalogs]);
+  const [manualResidence, setManualResidence] = useState(new Map());
   const [studentRut, setStudentRut] = useState('');
+  const automatic = automaticResidence(getStudentRecords(origins ?? [], studentRut), origins !== null);
+  const residence = effectiveResidence(automatic, manualResidence.get(studentRut));
   const [activeTab, setActiveTab] = useState('upload');
   const [theme, setTheme] = useState('dark');
 
@@ -22,99 +32,60 @@ function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  // Load default data automatically
-  useEffect(() => {
-    const loadDefaultData = async () => {
-      try {
-        // Load Malla
-        const mallaRes = await fetch(import.meta.env.BASE_URL + 'malla_kine_2015.json');
-        if (mallaRes.ok) {
-          const mallaData = await mallaRes.json();
-          setCurriculumData(mallaData);
-          console.log('Malla curricular 2015 cargada automáticamente');
-        }
-
-        // Load Criticality
-        const critRes = await fetch(import.meta.env.BASE_URL + 'criticidad_kine_default.json');
-        if (critRes.ok) {
-          const critData = await critRes.json();
-          setCriticalityData(critData);
-          console.log('Datos de criticidad por defecto cargados');
-        }
-      } catch (error) {
-        console.error('Error cargando datos por defecto:', error);
-      }
-    };
-    loadDefaultData();
-  }, []);
-
-  // Effect to enrich grades when curriculum or grades load
-  useEffect(() => {
-    if (gradesData.length > 0 && curriculumData) {
-      // Avoid infinite loop if data is already enriched and identical
-      // Simple check: check if first record has 'enMalla' property
-      const needsEnrichment = !gradesData[0].hasOwnProperty('enMalla');
-
-      // Or better: Re-run always if curriculum changes? 
-      // To be safe, we just update. But setGradesData triggers re-render.
-      // We should use a derived state or separate ref?
-      // For simplicity/robustness given the constraints:
-      // We will update it only if we detect a change in curriculum or new raw data.
-
-      const enriched = enrichGradesWithTraza(gradesData, curriculumData);
-
-      // Only set if different to avoid loop
-      if (JSON.stringify(enriched) !== JSON.stringify(gradesData)) {
-        setGradesData(enriched);
-      }
-    }
-  }, [gradesData, curriculumData]);
-
   const toggleTheme = () => {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
   };
 
   const handleDataLoaded = (type, data, filename) => {
-    setLoadedFiles(prev => ({
-      ...prev,
-      [type]: { data, filename }
-    }));
-
-    switch (type) {
-      case 'grades':
-        setGradesData(prev => [...prev, ...data]);
-        break;
-      case 'criticality':
-        setCriticalityData(data);
-        break;
-      case 'curriculum':
-        setCurriculumData(data);
-        break;
-      default:
-        // For unknown types, try to add to grades if it has the right structure
-        if (Array.isArray(data) && data[0]?.rut) {
-          setGradesData(prev => [...prev, ...data]);
-        }
+    let label = type;
+    if (type === 'grades') {
+      setGradeFiles(prev => ({ ...prev, [filename]: data }));
+      label = 'grades/' + filename;
+    } else if (type === 'origin') {
+      setOrigins(data);
+    } else if (type === 'criticality') {
+      const id = String(data.plan ?? '');
+      if (!Object.hasOwn(plans, id) || !Array.isArray(data.cursos)) {
+        throw new Error('La criticidad adicional requiere plan, cursos por código, estado y fuente.');
+      }
+      const codes = new Set(plans[id].semestres.flatMap(s => s.asignaturas.map(c => c.codigo)));
+      if (!data.cursos.every(c => codes.has(c.codigo) && c.fuente && ['confirmada','provisional por equivalencia','sin dato'].includes(c.estado))) {
+        throw new Error('Revisa el código, el estado y la fuente de cada entrada para este plan.');
+      }
+      setCatalogs(prev => ({ ...prev, [id]: data.cursos }));
+      label = 'criticality/' + id;
+    } else if (type === 'curriculum') {
+      if (!Array.isArray(data.semestres) || !data.semestres.length || !data.semestres.every(s => Number(s.semestre) > 0 &&
+        Array.isArray(s.asignaturas) && s.asignaturas.every(c => c.codigo && c.nombre))) {
+        throw new Error('La malla adicional requiere asignaturas con nombre, código y semestre explícitos.');
+      }
+      setCustomPlan({ ...data, id: 'personalizada', archivo: filename });
     }
+    setLoadedFiles(prev => ({ ...prev, [label]: { count: data.length, filename, type } }));
   };
 
-  const handleStudentSelect = (records, rut) => {
-    setSelectedStudent(records);
+  const handleStudentSelect = rut => {
     setStudentRut(rut);
     setActiveTab('results');
   };
 
-  const handleDemographicChange = (data) => {
-    setDemographicData(data);
+  const setResidence = value => {
+    setManualResidence(previous => {
+      const next = new Map(previous);
+      if (typeof value === 'boolean') next.set(studentRut, value);
+      else next.delete(studentRut);
+      return next;
+    });
   };
 
   const handleReset = () => {
     setLoadedFiles({});
-    setGradesData([]);
-    setCriticalityData(null);
-    setCurriculumData(null);
-    setSelectedStudent(null);
-    setDemographicData(null);
+    setGradeFiles({});
+    setOrigins(null);
+    setCatalogs({});
+    setCustomPlan(null);
+    setPlanId('2015');
+    setManualResidence(new Map());
     setStudentRut('');
     setActiveTab('upload');
   };
@@ -158,7 +129,7 @@ function App() {
             <button
               className={`nav-tab ${activeTab === 'results' ? 'active' : ''}`}
               onClick={() => setActiveTab('results')}
-              disabled={!selectedStudent}
+              disabled={!studentRut}
             >
               <GraduationCap size={18} />
               Resultados
@@ -196,12 +167,21 @@ function App() {
             </div>
           )}
 
+          {activeTab !== 'upload' && (
+            <div className="query-plan">
+              <label htmlFor="plan-consulta">Malla para esta consulta</label>
+              <select id="plan-consulta" value={planId} onChange={e => setPlanId(e.target.value)}>
+                {Object.keys(plans).map(id => <option key={id} value={id}>{id}</option>)}
+                {customPlan && <option value="personalizada">Adicional · {customPlan.archivo}</option>}
+              </select>
+              <span>La selección se aplica solo al análisis en pantalla.</span>
+            </div>
+          )}
           {activeTab === 'search' && (
             <div className="tab-content fade-in">
               <StudentSearch
                 gradesData={gradesData}
                 onStudentSelect={handleStudentSelect}
-                onDemographicChange={handleDemographicChange}
               />
             </div>
           )}
@@ -209,10 +189,14 @@ function App() {
           {activeTab === 'results' && (
             <div className="tab-content fade-in">
               <Dashboard
-                studentRecords={selectedStudent}
+                studentRecords={getStudentRecords(gradesData, studentRut)}
+                origin={getOrigin(origins, studentRut)}
                 criticalityData={criticalityData}
                 curriculumData={curriculumData}
-                demographicData={demographicData}
+                residence={residence}
+                automatic={automatic}
+                setResidence={setResidence}
+                key={studentRut}
                 studentRut={studentRut}
               />
             </div>

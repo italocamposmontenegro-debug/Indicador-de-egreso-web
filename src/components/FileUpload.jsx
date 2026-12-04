@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react';
-import { Upload, FileText, X, CheckCircle, AlertCircle } from 'lucide-react';
+import { Upload, FileText, CheckCircle, AlertCircle } from 'lucide-react';
 import { parseFile } from '../utils/parsers';
-import { normalizeCourseName } from '../utils/mallaIndex';
 
 export default function FileUpload({ onDataLoaded, loadedFiles }) {
     const [dragActive, setDragActive] = useState(false);
@@ -18,28 +17,16 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
         }
     };
 
-    const processFiles = async (files) => {
+    const processFiles = async (files, expected) => {
         setErrors([]);
         const newErrors = [];
 
         for (const file of files) {
             try {
-                const data = await parseFile(file);
-                const fileType = detectFileType(file.name, data);
-
-                // Hard validation for curriculum
-                if (fileType === 'curriculum') {
-                    const isValid = validateCurriculumStructure(data);
-                    if (!isValid) {
-                        newErrors.push({
-                            file: file.name,
-                            error: 'El archivo de malla curricular no tiene estructura válida (falta semestres o plan). Revisa que no estés subiendo el JSON de criticidad en el slot de malla.'
-                        });
-                        continue;
-                    }
-                }
-
-                onDataLoaded(fileType, data, file.name);
+                const { type, data } = await parseFile(file, expected);
+                if (expected === 'origin' && type !== 'origin') throw new Error('Selecciona un archivo sociodemográfico.');
+                if (!expected && type === 'origin') throw new Error('Usa la carga separada de Excel sociodemográfico.');
+                onDataLoaded(type, data, file.name);
             } catch (error) {
                 newErrors.push({ file: file.name, error: error.message });
             }
@@ -48,65 +35,6 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
         if (newErrors.length > 0) {
             setErrors(newErrors);
         }
-    };
-
-    const validateCurriculumStructure = (data) => {
-        if (!data || typeof data !== 'object') return false;
-
-        // Check for common curriculum structures
-        const keys = Object.keys(data).map(k => k.toLowerCase());
-        const hasSemestres = keys.some(k => k.includes('semestre') || k.includes('plan') || k.includes('nivel'));
-
-        if (Array.isArray(data)) {
-            // If array, check if first item looks like a course or a semester container
-            const first = data[0];
-            if (!first) return false;
-            const firstKeys = Object.keys(first).map(k => k.toLowerCase());
-            return firstKeys.some(k => k.includes('codigo') || k.includes('asignatura') || k.includes('nombre') || k.includes('semestre'));
-        }
-
-        return hasSemestres || keys.length > 0;
-    };
-
-    const detectFileType = (filename, data) => {
-        const lowerName = filename.toLowerCase();
-
-        // Check data structure first (more reliable than filename)
-        if (Array.isArray(data) && data.length > 0) {
-            const sample = data[0];
-            const keys = Object.keys(sample).map(k => normalizeCourseName(k, true));
-
-            // Grades usually have RUT and NOTA
-            if (keys.some(k => k.includes('RUT')) && keys.some(k => k.includes('NOTA') || k.includes('CALIFICACION'))) {
-                return 'grades';
-            }
-
-            // Criticality usually has CODIGO and CRITICIDAD
-            if (keys.some(k => k.includes('CODIGO')) && keys.some(k => k.includes('CRITICIDAD'))) {
-                return 'criticality';
-            }
-        } else if (data && typeof data === 'object') {
-            // Curriculum usually has semestres or nested structures
-            const keys = Object.keys(data).map(k => k.toLowerCase());
-            if (keys.some(k => k.includes('semestre') || k.includes('plan') || k.includes('malla'))) {
-                return 'curriculum';
-            }
-        }
-
-        // Fallback to filename
-        if (lowerName.includes('criticidad') || lowerName.includes('critical')) {
-            return 'criticality';
-        }
-
-        if (lowerName.includes('malla') || lowerName.includes('curriculum') || lowerName.includes('estructura')) {
-            return 'curriculum';
-        }
-
-        if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.csv')) {
-            return 'grades';
-        }
-
-        return 'unknown';
     };
 
     const handleDrop = async (e) => {
@@ -120,6 +48,7 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
 
     const handleFileInput = async (e) => {
         const files = [...e.target.files];
+        e.target.value = '';
         await processFiles(files);
     };
 
@@ -140,9 +69,12 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
+                role="button" tabIndex={0} aria-label="Seleccionar archivos"
+                onKeyDown={e => { if (e.target === e.currentTarget && ['Enter', ' '].includes(e.key)) { e.preventDefault(); handleClick(); } }}
                 onClick={handleClick}
             >
                 <input
+                    aria-label="Notas y catálogos"
                     ref={fileInputRef}
                     type="file"
                     multiple
@@ -154,7 +86,7 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
                 <div className="dropzone-content">
                     <Upload size={48} className="dropzone-icon" />
                     <p className="dropzone-text">
-                        Arrastra archivos aquí o <span className="dropzone-link">haz clic para seleccionar</span>
+                        Arrastra notas y catálogos aquí o <span className="dropzone-link">haz clic para seleccionar</span>
                     </p>
                     <p className="dropzone-hint">
                         Formatos aceptados: .xlsx, .csv, .json
@@ -162,6 +94,15 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
                 </div>
             </div>
 
+            <div className="summary-card">
+                <label htmlFor="archivo-sociodemografico"><strong>Excel sociodemográfico (opcional)</strong></label>
+                <p>El cruce usa el RUT. Para la residencia de origen se usa «CIUDAD ORIGEN» o «COMUNA DE ORIGEN». También puedes indicarla en los resultados de cada estudiante.</p>
+                <input id="archivo-sociodemografico" type="file" accept=".xlsx,.xls" onChange={e => {
+                    const files = Array.from(e.target.files);
+                    e.target.value = '';
+                    processFiles(files, 'origin');
+                }}/>
+            </div>
             {errors.length > 0 && (
                 <div className="upload-errors">
                     {errors.map((err, idx) => (
@@ -182,9 +123,9 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
                                 <CheckCircle size={16} className="success-icon" />
                                 <FileText size={16} />
                                 <span className="file-name">{info.filename}</span>
-                                <span className="file-type-badge">{getTypeLabel(type)}</span>
+                                <span className="file-type-badge">{getTypeLabel(info.type)}</span>
                                 <span className="file-count">
-                                    {Array.isArray(info.data) ? `${info.data.length} registros` : 'Datos cargados'}
+                                    {Number.isFinite(info.count) ? `${info.count} filas` : 'Datos cargados'}
                                 </span>
                             </div>
                         ))}
@@ -195,9 +136,9 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
             <div className="file-types-info">
                 <h4>Tipos de archivos esperados:</h4>
                 <ul>
-                    <li><strong>Notas académicas:</strong> Excel/CSV con columnas RUT, Asignatura, Nota, Semestre, etc.</li>
-                    <li><strong>Criticidad:</strong> JSON con niveles de criticidad por asignatura</li>
-                    <li><strong>Estructura curricular:</strong> JSON con definición de malla y semestres</li>
+                    <li><strong>Notas parciales.</strong> Carga el consolidado para consultar el historial académico. Un archivo con el mismo nombre reemplaza su carga anterior en esta sesión.</li>
+                    <li><strong>Procedencia opcional.</strong> La residencia de origen se consulta en la carga sociodemográfica y puede editarse para cada estudiante.</li>
+                    <li>Las mallas 2015, 2025 y 2026 ya están disponibles. Puedes cargar un JSON de criticidad por plan o una malla adicional con códigos.</li>
                 </ul>
             </div>
         </div>
@@ -206,7 +147,7 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
 
 function getTypeLabel(type) {
     const labels = {
-        grades: 'Notas',
+        grades: 'Notas', origin: 'Sociodemográfico',
         criticality: 'Criticidad',
         curriculum: 'Malla',
         unknown: 'Desconocido'

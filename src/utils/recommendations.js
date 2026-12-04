@@ -6,19 +6,21 @@
 /**
  * Generate comprehensive recommendations based on Exit Indicator results
  */
-export function generateRecommendations(indicatorResult, studentRecords, demographicData) {
+export function generateRecommendations(indicatorResult, studentRecords) {
     const recommendations = [];
     const { components, level, totalScore, stats } = indicatorResult;
 
+    if (totalScore === null) return recommendations;
+
     // A. Academic Achievement Recommendations
-    recommendations.push(...getAcademicRecommendations(components, level, stats));
+    recommendations.push(...getAcademicRecommendations(components, level));
 
     // B. Curricular Structure Recommendations
     recommendations.push(...getCurriculumRecommendations(studentRecords, stats));
 
     // C. Contextual Factors Recommendations
     if (components.demographic.value < 0.5) {
-        recommendations.push(...getContextualRecommendations(demographicData));
+        recommendations.push(...getContextualRecommendations());
     }
 
     // D. Overall Profile Strategy
@@ -30,7 +32,7 @@ export function generateRecommendations(indicatorResult, studentRecords, demogra
 /**
  * A. Academic Achievement Recommendations
  */
-function getAcademicRecommendations(components, level, stats) {
+function getAcademicRecommendations(components, level) {
     const recommendations = [];
 
     if (level === 'Alto') {
@@ -85,11 +87,11 @@ function getAcademicRecommendations(components, level, stats) {
             type: 'warning',
             icon: '📉',
             title: 'Mejorar Tasa de Aprobación',
-            description: `Tu tasa actual es ${(components.approvalRate.value * 100).toFixed(1)}%. El objetivo mínimo es 70%.`,
+            description: `La proporción de intentos con promedio parcial de al menos 4,0 es ${(components.approvalRate.value * 100).toFixed(1)}%. El objetivo mínimo es 70%.`,
             actions: [
-                'Revisa las asignaturas reprobadas e identifica patrones de dificultad',
-                'Planifica retomar estas asignaturas con estrategias diferentes',
-                'Considera asistir a clases de reforzamiento antes de reinscribirte'
+                'Revisa las evaluaciones de las asignaturas con promedio parcial inferior a 4,0',
+                'Contrasta esos promedios con el acta de cierre antes de planificar una nueva inscripción',
+                'Consulta con el equipo docente qué apoyos están disponibles para esos ramos'
             ]
         });
     }
@@ -206,7 +208,7 @@ function getStageActions(stage) {
 /**
  * C. Contextual Factors Recommendations
  */
-function getContextualRecommendations(demographicData) {
+function getContextualRecommendations() {
     const recommendations = [];
 
     recommendations.push({
@@ -223,22 +225,6 @@ function getContextualRecommendations(demographicData) {
         ]
     });
 
-    if (demographicData?.ciudad && !demographicData.ciudad.toLowerCase().includes('viña') &&
-        !demographicData.ciudad.toLowerCase().includes('valparaiso')) {
-        recommendations.push({
-            category: 'Estudiante Foráneo',
-            type: 'info',
-            icon: '🏠',
-            title: 'Apoyo para Estudiantes de Otras Ciudades',
-            description: 'Como estudiante de fuera de la región, existen recursos especiales.',
-            actions: [
-                'Infórmate sobre residencias estudiantiles y convenios de alojamiento',
-                'Únete a grupos de estudiantes de tu región de origen',
-                'Planifica viajes con anticipación para optimizar tiempos'
-            ]
-        });
-    }
-
     return recommendations;
 }
 
@@ -250,6 +236,7 @@ function getProfileStrategy(level, totalScore, components) {
 
     // Find weakest components
     const sortedComponents = Object.entries(components)
+        .filter(([key]) => key !== 'demographic')
         .map(([key, comp]) => ({ key, ...comp }))
         .sort((a, b) => a.value - b.value);
 
@@ -307,8 +294,9 @@ function getProfileStrategy(level, totalScore, components) {
 /**
  * Get a summary text for the student's overall situation
  */
-export function getSummaryText(indicatorResult, demographicData) {
-    const { level, totalScore, stats, malla } = indicatorResult;
+export function getSummaryText(indicatorResult) {
+    const { level, totalScore, stats } = indicatorResult;
+    if (totalScore === null) return 'Puntaje no comparable. Revisa las entradas pendientes en la auditoría.';
 
     let levelText;
     switch (level) {
@@ -325,13 +313,7 @@ export function getSummaryText(indicatorResult, demographicData) {
             levelText = 'desempeño evaluado';
     }
 
-    const demographicNote = demographicData ?
-        `\n\n📋 Datos demográficos considerados: Género: ${demographicData.genero || 'No especificado'}, ` +
-        `Ciudad: ${demographicData.ciudad || 'No especificada'}, ` +
-        `Tipo de colegio: ${demographicData.tipoColegio || 'No especificado'}.` : '';
-
     return `El estudiante presenta un **${levelText}** con un Indicador de Egreso de **${totalScore.toFixed(1)}%** ` +
         `(Nivel ${level}). Ha cursado ${stats.totalCourses} asignaturas, ` +
-        `aprobando ${stats.approvedCourses} con un promedio de ${stats.averageGrade}. ` +
-        demographicNote;
+        `con ${stats.approvedCourses} ramos con promedio parcial de al menos 4,0 y media general de ${stats.averageGrade}. `;
 }

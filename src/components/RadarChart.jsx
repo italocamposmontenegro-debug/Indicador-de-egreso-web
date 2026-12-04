@@ -42,6 +42,7 @@ export default function RadarChart({ components }) {
     }).join(' ');
 
     // Generate data polygon points
+    const complete = componentKeys.every(key => components[key].value !== null);
     const dataPoints = componentKeys.map((key, i) => {
         const value = components[key].value;
         const point = getPoint(i, value);
@@ -101,7 +102,7 @@ export default function RadarChart({ components }) {
                     className="radar-value"
                     dominantBaseline="middle"
                 >
-                    {(value * 100).toFixed(0)}%
+                    {value === null ? 'Pendiente' : (value * 100).toFixed(0) + '%'}
                 </text>
             </g>
         );
@@ -110,6 +111,7 @@ export default function RadarChart({ components }) {
     // Generate data points (circles on the polygon vertices)
     const dataCircles = componentKeys.map((key, i) => {
         const value = components[key].value;
+        if (value === null) return null;
         const point = getPoint(i, value);
         return (
             <circle
@@ -149,10 +151,10 @@ export default function RadarChart({ components }) {
                     />
 
                     {/* Data polygon */}
-                    <polygon
+                    {complete && <polygon
                         points={dataPoints}
                         className="radar-polygon-data"
-                    />
+                    />}
 
                     {/* Data points */}
                     {dataCircles}

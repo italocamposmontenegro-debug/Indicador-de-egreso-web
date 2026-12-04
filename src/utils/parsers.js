@@ -1,408 +1,207 @@
 import * as XLSX from 'xlsx';
-import { buildMallaIndex, matchAsignaturaToMalla, normalizeCourseName } from './mallaIndex.js';
+import { originResidenceHeaders } from './residencia.js';
+import { normalizeCourseName } from './mallaIndex.js';
+export { enrichGradesWithTraza } from './mallaIndex.js';
 
-// Helper to consolidate partial grades into single course records
-function consolidateGradeRecords(records) {
-  if (!records || records.length === 0) return [];
+const text = value => String(value ?? '').trim();
+export const normalizeRut = value => text(value).replace(/[.\s]/g, '').split('-')[0].toUpperCase();
+const key = value => normalizeCourseName(value, true);
+const numeric = value => {
+  const s = text(value).replace(',', '.');
+  return s && Number.isFinite(Number(s)) ? Number(s) : null;
+};
 
-  // Group by unique course attempt
-  const groups = new Map();
-
-  records.forEach(r => {
-    // Key components: RUT + Code/Name + Period + Opportunity
-    // We strive to group partial evaluations of the SAME course instance.
-    const rut = r.rut || 'UNKNOWN';
-    const code = r.codigoAsignatura || r.codigoGenerico || 'NOCODE';
-    const name = normalizeCourseName(r.nombreAsignatura || 'NONAME');
-    const anio = r.anio || 0;
-    const sem = r.semestre || 0;
-    const oport = r.oportunidad || 1;
-
-    // Composite key
-    // Use code if available, otherwise name. Code is safer.
-    const courseId = (code !== 'NOCODE') ? code : name;
-    const key = `${rut}|${courseId}|${anio}|${sem}|${oport}`;
-
-    if (!groups.has(key)) {
-      groups.set(key, {
-        meta: { ...r }, // Keep metadata from first row
-        items: []
-      });
-    }
-
-    const group = groups.get(key);
-    // Add grade info
-    const nota = parseFloat(r.nota) || 0;
-    const peso = parseFloat(r.peso) || 0; // Will be 0 if not found
-    group.items.push({ nota, peso });
-
-    // Update metadata if current row has better info (e.g. valid code)
-    if (group.meta.codigoAsignatura === undefined && r.codigoAsignatura) {
-      group.meta.codigoAsignatura = r.codigoAsignatura;
-    }
-  });
-
-  // Calculate final grades for each group
-  const consolidated = Array.from(groups.values()).map(({ meta, items }) => {
-    let finalGrade = 0;
-
-    // Check if we have weights
-    const totalWeight = items.reduce((sum, i) => sum + i.peso, 0);
-
-    if (totalWeight > 0) {
-      // Weighted Average
-      const weightedSum = items.reduce((sum, i) => sum + (i.nota * i.peso), 0);
-      finalGrade = weightedSum / totalWeight;
-    } else {
-      // Simple Average (if no weights, or all weights 0)
-      const validItems = items.length;
-      const sum = items.reduce((s, i) => s + i.nota, 0);
-      finalGrade = validItems > 0 ? sum / validItems : 0;
-    }
-
-    // Standard academic rounding to 1 decimal place (e.g. 3.95 -> 4.0)
-    finalGrade = Math.round(finalGrade * 10) / 10;
-
-    return {
-      ...meta,
-      nota: finalGrade,
-      _consolidatedCount: items.length // Debug info
-    };
-  });
-
-  console.log(`[consolidateGradeRecords] Consolidated ${records.length} rows into ${consolidated.length} unique course attempts.`);
-  return consolidated;
+function gradeRow(get, source, partial) {
+  const periodo = text(get('PERIODO'));
+  const yearTerm = /^(\d{4})(10|20)$/.exec(periodo);
+  const year = periodo ? numeric(periodo.slice(0, 4)) : numeric(get('ANIO','ANO'));
+  const semester = periodo ? (yearTerm ? Number(yearTerm[2]) / 10 : null) : numeric(get('SEMESTRE'));
+  const materia = text(get('MATERIA'));
+  const curso = text(get('CURSO'));
+  const explicit = text(get('CODIGOASIGNATURA','SIGLAASIGNATURA','CODIGOOFICIAL','SIGLA','CODIGO'));
+  const combined = materia && curso ? materia + curso : '';
+  const rawOpportunity = get('OPORTUNIDAD','INTENTO');
+  const opportunity = rawOpportunity === undefined && !partial ? 1 : numeric(rawOpportunity);
+  const rawWeight = get('PESO','PONDERACION','PORCENTAJE');
+  const rawGrade = get('NOTA','CALIFICACION','PROMEDIO');
+  const evaluationStatus = get('ESTADOEVALUACION','ESTADODEEVALUACION','CONDICIONEVALUACION');
+  const nsp = partial && [rawGrade, evaluationStatus].some(value => text(value).toUpperCase() === 'NSP');
+  return {
+    rut: normalizeRut(get('RUT','RUTESTUDIANTE','RUTALUMNO')),
+    codigoAsignatura: key(combined || explicit), materia, curso,
+    conflictoCodigo: Boolean(combined && explicit && key(combined) !== key(explicit)),
+    nombreAsignatura: text(partial ? get('ASIGNATURA','NOMBREASIGNATURA','NOMBRECURSO','NOMBREASIG') : get('ASIGNATURA','NOMBREASIGNATURA','NOMBRECURSO','NOMBREASIG','NOMBRE')),
+    periodo, anio: year, semestre: semester, oportunidad: opportunity,
+    nrc: text(get('NRC')), idnota: text(get('IDNOTA')), parcial: partial,
+    tipoSeccion: text(get('TIPODESECCION','TIPOSECCION')), nsp,
+    nota: nsp ? 1 : numeric(rawGrade), peso: numeric(rawWeight),
+    pesoInvalido: Boolean(text(rawWeight) && numeric(rawWeight) === null),
+    ...source
+  };
 }
 
-/**
- * Parse an Excel file (.xlsx) containing student grades
- */
-export function parseGradesExcel(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = (e) => {
-      try {
-        const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const sheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[sheetName];
-
-        // Convert to array of arrays to find header row
-        const rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
-
-        let headerRowIndex = 0;
-        let headers = [];
-
-        // Find header row by looking for known columns
-        for (let i = 0; i < Math.min(20, rawData.length); i++) {
-          const row = rawData[i].map(cell => String(cell).toUpperCase());
-          const hasRut = row.some(cell => cell.includes('RUT'));
-          // Add 'MATERIA' check for the partial notes file format
-          const hasTarget = row.some(cell =>
-            cell.includes('NOTA') || cell.includes('ASIGNATURA') || cell.includes('CODIGO') || cell.includes('MATERIA')
-          );
-
-          if (hasRut && hasTarget) {
-            headerRowIndex = i;
-            headers = rawData[i];
-            console.log(`[parseGradesExcel] Detected header at row ${i}:`, headers);
-            break;
-          }
-        }
-
-        const jsonData = XLSX.utils.sheet_to_json(worksheet, {
-          range: headerRowIndex,
-          defval: ''
-        });
-
-        const normalizedData = jsonData.map((row) => {
-          const normalized = {};
-
-          // 1) Pre-normalizamos headers
-          const entries = Object.entries(row).map(([key, value]) => {
-            const normKey = normalizeCourseName(key, true);
-            return { key, normKey, value };
-          });
-
-          // Helpers
-          const pickFirst = (predicates) => {
-            for (const pred of predicates) {
-              const hit = entries.find(({ normKey }) => pred(normKey));
-              if (hit) return hit.value;
-            }
-            return undefined;
-          };
-
-          // --- EXTRACT FIELDS ---
-
-          // RUT
-          const rutVal = pickFirst([(k) => k.includes('RUT')]);
-          if (rutVal) normalized.rut = String(rutVal).replace(/\./g, '').split('-')[0];
-
-          // CODE: MATERIA + CURSO (Special Case for Partial Notes File)
-          const materiaVal = pickFirst([(k) => k === 'MATERIA']);
-          const cursoVal = pickFirst([(k) => k === 'CURSO']);
-
-          let codigoAsignaturaVal = pickFirst([
-            (k) => k.includes('CODIGOASIGNATURA'),
-            (k) => k.includes('SIGLAASIGNATURA'),
-            (k) => (k.includes('CODIGO') && k.includes('ASIGNATURA')),
-            (k) => (k.includes('SIGLA') && k.includes('ASIGNATURA')),
-            (k) => k === 'SIGLA',
-            (k) => k === 'COD_PROGRAMA',
-          ]);
-
-          // If we have distinct MATERIA and CURSO columns (e.g. 'KINE' and '1052'), combine them
-          if (!codigoAsignaturaVal && materiaVal && cursoVal) {
-            codigoAsignaturaVal = `${materiaVal}${cursoVal}`;
-          }
-
-          if (codigoAsignaturaVal) normalized.codigoAsignatura = codigoAsignaturaVal;
-
-          // NAME
-          const nombreVal = pickFirst([
-            (k) => k.includes('NOMBREASIGNATURA'), // Prefer specific
-            (k) => k === 'ASIGNATURA', // Common in partial file
-            (k) => k.includes('ASIGNATURA'),
-            (k) => k.includes('NOMBRE') && !k.includes('NOMBRE_1'), // Avoid 'NOMBRE_1' (evaluation name)
-          ]);
-          if (nombreVal) normalized.nombreAsignatura = nombreVal;
-
-          // GRADE
-          const notaVal = pickFirst([
-            (k) => k === 'NOTA',
-            (k) => k.includes('CALIFICACION'),
-            (k) => k.includes('PROMEDIO') && !k.includes('PROMEDIOFINAL'),
-          ]);
-          normalized.nota = parseFloat(notaVal) || 0;
-
-          // WEIGHT (Important for partial consolidation)
-          const pesoVal = pickFirst([
-            (k) => k === 'PESO',
-            (k) => k.includes('PONDERACION'),
-            (k) => k.includes('PORCENTAJE'),
-          ]);
-          normalized.peso = parseFloat(pesoVal) || 0;
-
-          // SEMESTRE / ANIO / PERIODO
-          const periodoVal = pickFirst([(k) => k.includes('PERIODO')]);
-          if (periodoVal) normalized.periodo = periodoVal;
-
-          const semestreVal = pickFirst([(k) => k === 'SEMESTRE', (k) => k.includes('SEMESTRE')]);
-          normalized.semestre = parseInt(semestreVal) || 0;
-
-          const anioVal = pickFirst([(k) => k === 'ANIO', (k) => k === 'AÑO', (k) => k.includes('ANIO')]);
-          normalized.anio = parseInt(anioVal) || 0;
-
-          // OPORTUNIDAD
-          const oportVal = pickFirst([(k) => k.includes('OPORTUNIDAD'), (k) => k.includes('INTENTO')]);
-          normalized.oportunidad = parseInt(oportVal) || 1;
-
-          // MALLA
-          const mallaVal = pickFirst([(k) => k.includes('MALLA'), (k) => k.includes('PLAN')]);
-          normalized.malla = mallaVal || 'default';
-
-          // ESTADO (Usually not present in partial files until calculated)
-          const estadoVal = pickFirst([(k) => k.includes('ESTADO'), (k) => k.includes('APROBADO')]);
-          if (estadoVal) normalized.estado = estadoVal;
-
-          // GENERIC CODE
-          const codGen = pickFirst([(k) => k === 'CODIGO']);
-          if (codGen) normalized.codigoGenerico = codGen;
-
-          // Derive Period logic
-          if (normalized.periodo) {
-            const pStr = String(normalized.periodo).replace(/\D/g, '');
-            if (!normalized.anio && pStr.length >= 4) normalized.anio = parseInt(pStr.slice(0, 4), 10);
-            if (!normalized.semestre && pStr.length >= 6) {
-              const suffix = pStr.slice(-2);
-              normalized.semestre = (suffix === '10') ? 1 : (suffix === '20') ? 2 : 1;
-            }
-          }
-
-          // Safe defaults
-          normalized.semestre = normalized.semestre || 1;
-          normalized.anio = normalized.anio || 0;
-          normalized.oportunidad = normalized.oportunidad || 1;
-
-          return normalized;
-        });
-
-        // CONSOLIDATION STEP: Aggregate partial records
-        const consolidatedData = consolidateGradeRecords(normalizedData);
-
-        console.log(`[parseGradesExcel] Final valid course records: ${consolidatedData.length}`);
-
-        resolve(consolidatedData);
-      } catch (error) {
-        reject(new Error('Error parsing Excel file: ' + error.message));
-      }
-    };
-
-    reader.onerror = () => reject(new Error('Error reading file'));
-    reader.readAsArrayBuffer(file);
-  });
-}
-
-/**
- * Parse a CSV file containing student grades
- * (Also updated with consolidation)
- */
-export function parseGradesCSV(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const text = e.target.result;
-        const lines = text.split('\n').filter(line => line.trim());
-        if (lines.length === 0) {
-          resolve([]);
-          return;
-        }
-
-        const headers = lines[0].split(/[,;]/).map(h => normalizeCourseName(h, true));
-        const data = [];
-
-        for (let i = 1; i < lines.length; i++) {
-          const values = lines[i].split(/[,;]/);
-          const row = {};
-
-          headers.forEach((header, index) => {
-            const value = values[index]?.trim() || '';
-
-            if (header.includes('RUT')) row.rut = value.replace(/\./g, '').split('-')[0];
-
-            // Basic mapping (simplified for CSV compared to Excel logic above, assuming cleaner data usually)
-            else if (header.includes('CODIGOASIGNATURA') || header.includes('SIGLA')) row.codigoAsignatura = value;
-            else if (header.includes('ASIGNATURA') || header.includes('NOMBRE')) row.nombreAsignatura = value;
-            else if (header.includes('NOTA') || header.includes('CALIFICACION')) row.nota = parseFloat(value) || 0;
-            else if (header.includes('PESO') || header.includes('PONDERACION')) row.peso = parseFloat(value) || 0;
-            else if (header.includes('SEMESTRE')) row.semestre = parseInt(value) || 1;
-            else if (header.includes('ANIO') || header.includes('AÑO')) row.anio = parseInt(value) || 0;
-            else if (header.includes('OPORTUNIDAD')) row.oportunidad = parseInt(value) || 1;
-            else if (header.includes('PERIODO')) row.periodo = value;
-
-            // Handle MATERIA/CURSO in CSV if needed? Less likely, keeping simple.
-          });
-
-          if (row.periodo) {
-            const pStr = String(row.periodo).replace(/\D/g, '');
-            if (!row.anio) row.anio = parseInt(pStr.slice(0, 4)) || 0;
-            if (!row.semestre) row.semestre = pStr.endsWith('20') ? 2 : 1;
-          }
-
-          data.push(row);
-        }
-
-        const consolidated = consolidateGradeRecords(data);
-        resolve(consolidated);
-      } catch (error) {
-        reject(new Error('Error parsing CSV file: ' + error.message));
-      }
-    };
-    reader.onerror = () => reject(new Error('Error reading file'));
-    reader.readAsText(file);
-  });
-}
-
-/**
- * Parse JSON file (for grades or config)
- */
-export function parseJSON(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const data = JSON.parse(e.target.result);
-        if (Array.isArray(data) && data.length > 0) {
-          const sample = data[0];
-          // Heuristic: is this a grades file?
-          if (sample.rut || sample.RUT || sample.nota || sample.Nota) {
-            // If JSON grades, assume they might need normalization but typically JSON is cleaner.
-            // We'll wrap them in our normalization structure if keys match.
-            // Implemented simplistic mapping for JSON grades:
-            const normalized = data.map(r => ({
-              rut: r.rut || r.RUT,
-              codigoAsignatura: r.codigoAsignatura || r.CODIGO_ASIGNATURA || r.codigo,
-              nombreAsignatura: r.nombreAsignatura || r.ASIGNATURA || r.nombre,
-              nota: parseFloat(r.nota || r.NOTA) || 0,
-              peso: parseFloat(r.peso || r.PESO) || 0,
-              anio: parseInt(r.anio || r.ANIO) || 0,
-              semestre: parseInt(r.semestre || r.SEMESTRE) || 1,
-              oportunidad: parseInt(r.oportunidad || r.OPORTUNIDAD) || 1
-            }));
-            const consolidated = consolidateGradeRecords(normalized);
-            resolve(consolidated);
-            return;
-          }
-        }
-        resolve(data);
-      } catch (error) {
-        reject(new Error('Error parsing JSON file: ' + error.message));
-      }
-    };
-    reader.readAsText(file);
-  });
-}
-
-/**
- * Detect file type and parse accordingly
- */
-export async function parseFile(file) {
-  const extension = file.name.split('.').pop().toLowerCase();
-
-  switch (extension) {
-    case 'xlsx':
-    case 'xls':
-      return await parseGradesExcel(file);
-    case 'csv':
-      return await parseGradesCSV(file);
-    case 'json':
-      return await parseJSON(file);
-    default:
-      throw new Error(`Unsupported file type: ${extension}`);
+function summarizeSection(items) {
+  const first = items[0];
+  const reasons = [];
+  if (items.some(r => r.conflictoCodigo)) reasons.push('Códigos de asignatura contradictorios.');
+  if (!first.periodo && (!first.anio || !first.semestre)) reasons.push('Falta el período para identificar el intento.');
+  if (!Number.isInteger(first.oportunidad) || first.oportunidad < 1) reasons.push('Oportunidad sin identificar.');
+  if (items.some(r => r.parcial && (!r.nrc || !r.idnota))) reasons.push('Falta NRC o IDNOTA de una evaluación parcial.');
+  const ids = items.filter(r => r.idnota).map(r => JSON.stringify([r.nrc, r.idnota]));
+  if (new Set(ids).size !== ids.length) reasons.push('IDNOTA repetido dentro de un NRC. Revisar evaluaciones de origen.');
+  if (items.some(r => r.nota === null || r.nota <= 0 || r.nota > 7)) reasons.push('Nota ausente o fuera de escala.');
+  const sumWeight = items.reduce((sum,r) => sum + (r.peso ?? 0), 0);
+  if (items.some(r => r.pesoInvalido || r.peso < 0 || (sumWeight > 0 && r.peso === null))) reasons.push('Ponderación incompleta o inválida.');
+  let nota = null;
+  if (!reasons.length) {
+    const sum = items.reduce((s,r) => s + r.nota * (sumWeight ? r.peso : 1), 0);
+    nota = Math.round(sum / (sumWeight || items.length) * 10) / 10;
   }
+  return { nrc: first.nrc, tipos: [...new Set(items.map(r => r.tipoSeccion).filter(Boolean))], nota, evaluaciones: items, motivos: reasons,
+    consolidacion: sumWeight ? 'Σ(nota × peso) / Σ(peso)' : 'Σ(nota) / número de evaluaciones' };
 }
 
-export function getUniqueStudents(gradesData) {
-  const students = new Map();
-  gradesData.forEach(record => {
-    if (record.rut && !students.has(record.rut)) {
-      students.set(record.rut, { rut: record.rut, malla: record.malla || 'default' });
-    }
-  });
-  return Array.from(students.values());
+function consolidate(items) {
+  const sections = new Map();
+  for (const evaluation of items) {
+    if (!sections.has(evaluation.nrc)) sections.set(evaluation.nrc, []);
+    sections.get(evaluation.nrc).push(evaluation);
+  }
+  const secciones = Array.from(sections.values(), summarizeSection);
+  const nrcs = [...sections.keys()].filter(Boolean);
+  const conflictoNrc = nrcs.length > 1;
+  const motivos = [...new Set(secciones.flatMap(s => s.motivos))];
+  if (conflictoNrc) motivos.unshift('Varios NRC para la misma oportunidad. Intento pendiente de revisión.');
+  else if (secciones.length > 1) motivos.unshift('Falta el NRC de parte de las evaluaciones.');
+  const nota = motivos.length ? null : secciones[0].nota;
+  return { ...items[0], nota, motivos, secciones, nrcs, conflictoNrc, evaluaciones: items,
+    consolidacion: secciones.length === 1 ? secciones[0].consolidacion : null };
 }
 
-export function getStudentRecords(gradesData, rut) {
-  const normalizedRut = String(rut).replace(/\./g, '').split('-')[0];
-  return gradesData.filter(record =>
-    String(record.rut).replace(/\./g, '').split('-')[0] === normalizedRut
-  );
+export function consolidateGradeRecords(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const term = row.periodo || [row.anio, row.semestre];
+    const groupKey = JSON.stringify([row.rut, term, row.codigoAsignatura || row.nombreAsignatura, row.oportunidad]);
+    if (!groups.has(groupKey)) groups.set(groupKey, []);
+    groups.get(groupKey).push(row);
+  }
+  return Array.from(groups.values(), consolidate);
 }
 
-export function enrichGradesWithTraza(gradesData, curriculumData) {
-  if (!curriculumData || !gradesData) return gradesData;
+function locality(value) {
+  const s = text(value);
+  if (!s || s.startsWith('#') || !/\p{L}/u.test(s) || /[/;|?]/.test(s) ||
+      /^(SIN (DATO|INFORMACION)|NO (INFORMA|APLICA|DISPONIBLE)|N A|OTRA?|DESCONOCID[AO]|AMBIGU[AO])$/.test(normalizeCourseName(s))) return '';
+  return s;
+}
 
-  const mallaIndex = buildMallaIndex(curriculumData);
-  console.log(`Enrichment: Malla Index built with ${mallaIndex.allCourses.length} courses`);
+const rutHeaders = ['RUT','RUTESTUDIANTE','RUTALUMNO'];
 
-  const enriched = gradesData.map(record => {
-    const match = matchAsignaturaToMalla(record, mallaIndex);
+const gradeHeaders = ['NOTA','CALIFICACION','PROMEDIO'];
+const nameHeaders = ['ASIGNATURA','NOMBREASIGNATURA','NOMBRECURSO','NOMBREASIG'];
+const weightHeaders = ['PESO','PONDERACION','PORCENTAJE'];
+const partialFields = [rutHeaders,['PERIODO'],['NRC'],['MATERIA'],['CURSO'],nameHeaders,
+  ['IDNOTA'],weightHeaders,gradeHeaders,['OPORTUNIDAD','INTENTO']];
+// También reconocer el libro si solo informa domicilio actual. El puntaje usa exclusivamente las columnas de origen.
+const originFields = [...originResidenceHeaders,'REGION','PERADM','COLEGIOPROCEDENCIA',
+  'COMUNADERESIDENCIAACTUAL','COMUNARESIDENCIAACTUAL','COMUNADEDOMICILIOACTUAL'];
+const readCell = cell => cell?.t === 'e' ? '#ERROR' : cell?.v ?? '';
+const asValue = value => value;
 
-    return {
-      ...record,
-      enMalla: Boolean(match),
-      semestreCurricular: match ? match.semestre : null,
-      codigoMalla: match ? match.codigo : null,
-      nombreMalla: match ? match.nombre : null
+function tableHeaders(rows, sheet, expected, read) {
+  const candidates = [];
+  for (let header = 0; header < rows.length; header++) {
+    const row = rows[header];
+    // Revisar los posibles encabezados sin normalizar la matriz completa de evaluaciones.
+    if (!row?.some(cell => {
+      const v = read(cell);
+      return typeof v === 'string' && /^(?:\s*r\.?\s*u\.?\s*t|\s*(?:id.?nota|materia|nota|comuna|ciudad|regi[oó]n)\s*)/i.test(v);
+    })) continue;
+    const names = Array.from(row, cell => key(read(cell)));
+    const has = aliases => aliases.some(name => names.includes(name));
+    const partial = has(['IDNOTA']) || (has(['NRC','MATERIA','CURSO']) && has(weightHeaders) && has(['PERIODO','OPORTUNIDAD','INTENTO']));
+    const grades = (partial && has(['NRC','CURSO','PERIODO',...gradeHeaders])) || (has(rutHeaders) && has(gradeHeaders));
+    const geo = has(originFields) && (has(rutHeaders) || names.filter(n => originFields.includes(n)).length >= 2) && (!grades || expected === 'origin');
+    if (geo ? expected === 'grades' : !grades || expected === 'origin') continue;
+    candidates.push({ header, sheet, geo, names, partial, rows, read });
+  }
+  return candidates;
+}
+
+function parseSelected(candidates, filename) {
+  if (!candidates.length) throw new Error('No se encontraron encabezados compatibles con la carga seleccionada.');
+  if (candidates.length > 1) {
+    const locations = candidates.map(c => c.sheet + ' (fila ' + (c.header + 1) + ')');
+    throw new Error('Se encontraron varias tablas compatibles: ' + locations.join(', ') + '.');
+  }
+  const { header, sheet, geo, names, partial, rows, read } = candidates[0];
+  const required = geo ? [rutHeaders] : partial ? partialFields : [rutHeaders,gradeHeaders];
+  for (const aliases of required) {
+    const count = names.filter(name => aliases.includes(name)).length;
+    if (!count) throw new Error('Falta el campo obligatorio ' + aliases[0] + ' en ' + sheet + ', fila ' + (header + 1) + '.');
+    if (count > 1) throw new Error('Más de una columna coincide con ' + aliases[0] + ' en ' + sheet + ', fila ' + (header + 1) + '.');
+  }
+  const columns = new Map(names.map((name,i) => [name,i]));
+  const residenceColumns = names.flatMap((v,i) => originResidenceHeaders.includes(v) ? [i] : []);
+  const data = [];
+  for (let i = header + 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row?.some(cell => text(read(cell)))) continue;
+    const get = (...aliases) => {
+      for (const alias of aliases) if (columns.has(alias)) return read(row[columns.get(alias)]) ?? '';
     };
-  });
+    const source = { archivo: filename, hoja: sheet, fila: i + 1 };
+    const rut = normalizeRut(get(...rutHeaders));
+    if (!rut || rut.startsWith('#')) throw new Error('Falta el identificador en ' + sheet + ', fila ' + (i + 1) + '.');
+    if (geo) {
+      const residencias = residenceColumns.map(c => read(row[c]) ?? '');
+      data.push({ rut, ciudad: locality(get('CIUDADORIGEN','CIUDADDEORIGEN')), region: locality(get('REGION')), residencias, ...source });
+    } else data.push(gradeRow(get, source, partial));
+  }
+  if (!data.length) throw new Error('El archivo no contiene registros.');
+  return { type: geo ? 'origin' : 'grades', data };
+}
 
-  // Debug info
-  const inMalla = enriched.filter(r => r.enMalla).length;
-  console.log(`[enrichGradesWithTraza] Records processed: ${enriched.length}, Matches: ${inMalla}`);
+function readWorkbook(workbook, filename, expected) {
+  return parseSelected(workbook.SheetNames.flatMap(sheet =>
+    tableHeaders(workbook.Sheets[sheet], sheet, expected, readCell)), filename);
+}
 
-  return enriched;
+export function parseWorkbook(bytes, filename, expected) {
+  return readWorkbook(XLSX.read(bytes, { type: 'array', raw: true, dense: true }), filename, expected);
+}
+
+export async function parseFile(file, expected) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (['xlsx','xls'].includes(ext)) return parseWorkbook(await file.arrayBuffer(), file.name, expected);
+  if (ext === 'csv') {
+    const wb = XLSX.read(await file.text(), { type: 'string', raw: true, dense: true });
+    return parseSelected(tableHeaders(wb.Sheets[wb.SheetNames[0]], 'CSV', expected, readCell), file.name);
+  }
+  if (ext !== 'json') throw new Error('Formato de archivo no compatible.');
+  const json = JSON.parse(await file.text());
+  if (Array.isArray(json) && json.length && Object.keys(json[0]).some(k => key(k) === 'RUT')) {
+    const headers = [...new Set(json.flatMap(Object.keys))];
+    const rows = [headers, ...json.map(r => headers.map(h => r[h]))];
+    return parseSelected(tableHeaders(rows, 'JSON', expected, asValue), file.name);
+  }
+  if (json.semestres) return { type: 'curriculum', data: json };
+  if (Array.isArray(json) || Array.isArray(json.cursos)) return { type: 'criticality', data: json };
+  throw new Error('Estructura JSON desconocida.');
+}
+
+export function getStudentRecords(records, rut) {
+  const id = normalizeRut(rut);
+  return records.filter(r => r.rut === id);
+}
+
+export function getOrigin(data, rut) {
+  if (!data) return { estado: 'sin archivo' };
+  const matches = getStudentRecords(data, rut);
+  if (!matches.length) return { estado: 'sin cruce' };
+  const first = matches[0];
+  const unique = matches.every(r => key(r.ciudad) === key(first.ciudad) && key(r.region) === key(first.region));
+  if (!unique || !first.ciudad || !first.region) return { estado: 'sin dato', motivo: unique ? 'Localidad o región ausente o inválida.' : 'Localidades discordantes para el identificador.' };
+  return { estado: 'disponible', ciudad: first.ciudad, region: first.region };
 }

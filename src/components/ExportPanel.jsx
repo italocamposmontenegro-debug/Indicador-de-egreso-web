@@ -4,45 +4,59 @@
  * Supports: Copy to clipboard, PDF export
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { buildDraft } from '../utils/informe.js';
 import { Copy, FileText, Check } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 
-export default function ExportPanel({ indicatorResult, studentRut, demographicData }) {
+export default function ExportPanel({ indicatorResult, studentRut }) {
+    const draft = useMemo(() => buildDraft(indicatorResult), [indicatorResult]);
+    return <DraftExport key={JSON.stringify([studentRut, draft])} indicatorResult={indicatorResult} studentRut={studentRut} draft={draft}/>;
+}
+
+function DraftExport({ indicatorResult, studentRut, draft }) {
+    const [recommendations, setRecommendations] = useState(() => draft.recommendations.join('\n'));
+    const reportSections = [...draft.sections, {
+        title: 'Recomendaciones para revisión de Dirección',
+        lines: recommendations.trim() ? recommendations.trim().split(/\r?\n/) : ['Pendientes de redacción.']
+    }];
+
+    const [exportError, setExportError] = useState('');
     const [copied, setCopied] = useState(false);
     const [generating, setGenerating] = useState(false);
 
     const { components, totalScore, level, stats } = indicatorResult;
 
+    const scoreText = totalScore === null ? 'No comparable' : totalScore.toFixed(2) + ' / 100';
+    const componentText = value => value == null ? 'Pendiente' : (value * 100).toFixed(2) + '%';
+
     const generateTextReport = () => {
-        let report = `INDICADOR DE EGRESO - REPORTE\n`;
+        let report = `INDICADOR DE EGRESO - BORRADOR DE INFORME CURRICULAR\n`;
         report += `${'='.repeat(40)}\n\n`;
         report += `Estudiante RUT: ${studentRut}\n`;
         report += `Fecha de generación: ${new Date().toLocaleDateString('es-CL')}\n\n`;
 
         report += `RESULTADO GENERAL\n`;
         report += `${'-'.repeat(20)}\n`;
-        report += `Indicador Final: ${totalScore.toFixed(1)}%\n`;
-        report += `Nivel: ${level}\n`;
+        report += `Puntaje compuesto: ${scoreText}\n`;
+        report += `Malla aplicada: ${indicatorResult.malla}\nSubtotal académico: ${indicatorResult.subtotalAcademico.toFixed(2)} puntos\nEstado: ${level}\n`;
         report += `Cursos totales: ${stats.totalCourses}\n`;
-        report += `Cursos aprobados: ${stats.approvedCourses}\n`;
-        report += `Promedio: ${stats.averageGrade}\n\n`;
+        report += `Ramos con al menos un promedio parcial >= 4,0: ${stats.approvedCourses}\n`;
+        report += `Promedio parcial: ${stats.averageGrade}\n\n`;
 
         report += `DESGLOSE DE COMPONENTES\n`;
         report += `${'-'.repeat(20)}\n`;
 
-        Object.entries(components).forEach(([key, comp]) => {
-            report += `${comp.label}: ${(comp.value * 100).toFixed(1)}% (peso: ${comp.weight * 100}%)\n`;
+        Object.values(components).forEach((comp) => {
+            report += `${comp.label}: ${componentText(comp.value)} (peso ${comp.weight * 100}%, aporte ${comp.aporte === null ? "pendiente" : comp.aporte.toFixed(2) + " puntos"})\n`;
         });
 
-        if (demographicData) {
-            report += `\nDATOS DEMOGRÁFICOS\n`;
-            report += `${'-'.repeat(20)}\n`;
-            report += `Género: ${demographicData.genero || 'No especificado'}\n`;
-            report += `Ciudad: ${demographicData.ciudad || 'No especificada'}\n`;
-            report += `Tipo de colegio: ${demographicData.tipoColegio || 'No especificado'}\n`;
-        }
+        report += components.demographic.operation + ' · Fuente ' + components.demographic.residencia.fuente + '\n';
+        if (indicatorResult.afectadosNrc.length) report += 'Grupos en revisión por NRC. Subtotal académico parcial.\n';
 
+        for (const section of reportSections) {
+            report += '\n' + section.title + '\n' + section.lines.join('\n') + '\n';
+        }
         report += `\n${'='.repeat(40)}\n`;
         report += `Universidad Viña del Mar - Kinesiología\n`;
         report += `Sistema de Analítica Académica\n`;
@@ -51,17 +65,19 @@ export default function ExportPanel({ indicatorResult, studentRut, demographicDa
     };
 
     const handleCopyToClipboard = async () => {
+        setExportError('');
         const report = generateTextReport();
         try {
             await navigator.clipboard.writeText(report);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
-        } catch (err) {
-            console.error('Failed to copy:', err);
+        } catch {
+            setExportError('El navegador no permitió copiar el informe.');
         }
     };
 
     const generatePDF = () => {
+        setExportError('');
         setGenerating(true);
 
         try {
@@ -119,7 +135,7 @@ export default function ExportPanel({ indicatorResult, studentRut, demographicDa
             doc.setTextColor(...textColor);
             doc.setFontSize(11);
             doc.setFont('helvetica', 'bold');
-            doc.text('Estudiante', margin + 5, y + 3);
+            doc.text('Estudiante | Malla aplicada ' + indicatorResult.malla, margin + 5, y + 3);
 
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(14);
@@ -148,14 +164,14 @@ export default function ExportPanel({ indicatorResult, studentRut, demographicDa
             doc.setTextColor(255, 255, 255);
             doc.setFontSize(20);
             doc.setFont('helvetica', 'bold');
-            doc.text(`${totalScore.toFixed(0)}%`, scoreX, y + 12, { align: 'center' });
+            doc.text(`${totalScore === null ? 'S/D' : totalScore.toFixed(0)}`, scoreX, y + 12, { align: 'center' });
 
             // Level Badge
             const levelX = scoreX + 40;
             doc.setTextColor(...textColor);
             doc.setFontSize(14);
             doc.setFont('helvetica', 'bold');
-            doc.text(`Nivel ${level}`, levelX, y + 5);
+            doc.text(scoreText, levelX, y + 5);
 
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(10);
@@ -166,12 +182,12 @@ export default function ExportPanel({ indicatorResult, studentRut, demographicDa
                 'Medio': 'Desempeño satisfactorio con oportunidades de mejora',
                 'Bajo': 'Requiere atención prioritaria'
             };
-            doc.text(levelDescriptions[level] || '', levelX, y + 12);
+            doc.text(levelDescriptions[level] || 'Consulta los datos pendientes del borrador', levelX, y + 12);
 
             // Stats
             doc.setTextColor(...textColor);
             doc.setFontSize(9);
-            doc.text(`Cursos: ${stats.totalCourses} | Aprobados: ${stats.approvedCourses} | Promedio: ${stats.averageGrade}`, levelX, y + 20);
+            doc.text(`Ramos con actividad incluida: ${stats.totalCourses} | Promedio parcial: ${stats.averageGrade}`, levelX, y + 20);
 
             y += 40;
 
@@ -210,7 +226,7 @@ export default function ExportPanel({ indicatorResult, studentRut, demographicDa
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(9);
 
-            Object.entries(components).forEach(([key, comp], index) => {
+            Object.values(components).forEach((comp, index) => {
                 if (index % 2 === 0) {
                     doc.setFillColor(250, 250, 250);
                     doc.rect(margin, y - 4, contentWidth, 7, 'F');
@@ -228,13 +244,13 @@ export default function ExportPanel({ indicatorResult, studentRut, demographicDa
                 } else {
                     doc.setTextColor(239, 68, 68);
                 }
-                doc.text(`${valuePercent.toFixed(1)}%`, margin + 85, y);
+                doc.text(componentText(comp.value), margin + 85, y);
 
                 doc.setTextColor(...mutedColor);
                 doc.text(`${(comp.weight * 100).toFixed(0)}%`, margin + 110, y);
 
                 doc.setTextColor(...textColor);
-                doc.text(`${(comp.weightedValue * 100).toFixed(1)}%`, margin + 135, y);
+                doc.text(comp.aporte === null ? 'Pendiente' : comp.aporte.toFixed(2) + ' pts', margin + 135, y);
 
                 y += 7;
             });
@@ -249,35 +265,17 @@ export default function ExportPanel({ indicatorResult, studentRut, demographicDa
             doc.setTextColor(...textColor);
             doc.text('TOTAL', margin + 2, y);
             doc.setTextColor(...(levelColors[level] || accentColor));
-            doc.text(`${totalScore.toFixed(1)}%`, margin + 135, y);
+            doc.text(scoreText, margin + 135, y);
 
             y += 15;
 
-            // Demographic Data (if available)
-            if (demographicData && (demographicData.genero || demographicData.ciudad || demographicData.tipoColegio)) {
-                doc.setFontSize(10);
-                doc.setFont('helvetica', 'bold');
-                doc.setTextColor(...primaryColor);
-                doc.text('DATOS DEMOGRÁFICOS', margin, y);
-
-                y += 8;
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(9);
-                doc.setTextColor(...textColor);
-
-                if (demographicData.genero) {
-                    doc.text(`• Género: ${demographicData.genero}`, margin + 5, y);
-                    y += 5;
-                }
-                if (demographicData.ciudad) {
-                    doc.text(`• Ciudad: ${demographicData.ciudad}`, margin + 5, y);
-                    y += 5;
-                }
-                if (demographicData.tipoColegio) {
-                    doc.text(`• Tipo de colegio: ${demographicData.tipoColegio}`, margin + 5, y);
-                    y += 5;
-                }
-            }
+            doc.setFontSize(9);
+            doc.setTextColor(...textColor);
+            doc.text('Subtotal académico calculable: ' + indicatorResult.subtotalAcademico.toFixed(2) + ' puntos.', margin, y);
+            y += 8;
+            const residence = components.demographic.residencia;
+            doc.text('Residencia de origen | ' + residence.estado + ' | Fuente ' + residence.fuente, margin, y);
+            if (indicatorResult.afectadosNrc.length) doc.text('Subtotal parcial por conflicto de NRC.', margin, y + 5);
 
             // Footer
             const footerY = doc.internal.pageSize.getHeight() - 15;
@@ -288,14 +286,59 @@ export default function ExportPanel({ indicatorResult, studentRut, demographicDa
             doc.setFontSize(8);
             doc.setTextColor(...mutedColor);
             doc.text('Sistema de Analítica Académica • UVM Analytics', margin, footerY);
-            doc.text('Documento generado automáticamente', pageWidth - margin, footerY, { align: 'right' });
+            doc.text('Borrador para revisión de Dirección', pageWidth - margin, footerY, { align: 'right' });
+
+            doc.addPage();
+            y = margin;
+            const pageBottom = doc.internal.pageSize.getHeight() - margin;
+            const newDraftPage = () => {
+                doc.setTextColor(...primaryColor);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('Borrador de informe curricular', margin, y);
+                y += 7;
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9);
+                doc.text('Kinesiología UVM  |  Estudiante ' + studentRut + '  |  Malla ' + indicatorResult.malla, margin, y);
+                y += 11;
+            };
+            const ensureSpace = height => {
+                if (y + height > pageBottom) {
+                    doc.addPage();
+                    y = margin;
+                    newDraftPage();
+                }
+            };
+            newDraftPage();
+            for (const section of reportSections) {
+                ensureSpace(16);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(11);
+                doc.setTextColor(...primaryColor);
+                doc.text(section.title, margin, y);
+                y += 7;
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(10);
+                for (const paragraph of section.lines) {
+                    for (const line of doc.splitTextToSize(paragraph, contentWidth)) {
+                        ensureSpace(5);
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(10);
+                        doc.setTextColor(...textColor);
+                        doc.text(line, margin, y);
+                        y += 5;
+                    }
+                    y += 2;
+                }
+                y += 4;
+            }
 
             // Save PDF
             const filename = `indicador_egreso_${studentRut}_${new Date().toISOString().split('T')[0]}.pdf`;
             doc.save(filename);
 
-        } catch (err) {
-            console.error('Error generating PDF:', err);
+        } catch {
+            setExportError('No se pudo generar el PDF.');
         } finally {
             setGenerating(false);
         }
@@ -308,6 +351,18 @@ export default function ExportPanel({ indicatorResult, studentRut, demographicDa
                 Exportar Resultados
             </h3>
 
+            <details className="draft-review">
+                <summary>Revisar borrador del informe curricular</summary>
+                {draft.sections.map(section => <section key={section.title}>
+                    <h4>{section.title}</h4>
+                    <ul>{section.lines.map((line,i) => <li key={i}>{line}</li>)}</ul>
+                </section>)}
+                <label htmlFor="recomendaciones-informe">Recomendaciones para revisión de Dirección</label>
+                <p id="ayuda-borrador">Puedes editarlas antes de copiar o descargar. La edición se conserva mientras mantengas abierta esta consulta con los mismos resultados.</p>
+                <textarea id="recomendaciones-informe" aria-describedby="ayuda-borrador" rows={5}
+                    value={recommendations} onChange={event => setRecommendations(event.target.value)}/>
+            </details>
+            {exportError && <p role="alert">{exportError}</p>}
             <div className="export-actions">
                 <button
                     className={`export-btn ${copied ? 'success' : ''}`}
