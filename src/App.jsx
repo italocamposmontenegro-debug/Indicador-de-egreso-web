@@ -3,6 +3,7 @@ import { GraduationCap, Database, BarChart3, Sun, Moon } from 'lucide-react';
 import FileUpload from './components/FileUpload';
 import StudentSearch from './components/StudentSearch';
 import Dashboard from './components/Dashboard';
+import AppHelp from './components/AppHelp';
 import { consolidateGradeRecords, getOrigin, getStudentRecords } from './utils/parsers';
 import { criticalityForPlan } from './utils/criticality';
 import plans from './data/planes.json';
@@ -146,6 +147,16 @@ function App() {
 
       <main className="app-main">
         <div className="container">
+          <div className="consult-toolbar">
+            {activeTab !== 'upload' && <div className="query-plan">
+              <label htmlFor="plan-consulta">Malla para esta consulta</label>
+              <select id="plan-consulta" value={planId} onChange={e => setPlanId(e.target.value)}>
+                {Object.keys(plans).map(id => <option key={id} value={id}>{id}</option>)}
+                {customPlan && <option value="personalizada">Adicional · {customPlan.archivo}</option>}
+              </select>
+            </div>}
+            <AppHelp/>
+          </div>
           {activeTab === 'upload' && (
             <div className="tab-content fade-in">
               <FileUpload
@@ -155,7 +166,6 @@ function App() {
 
               {gradesData.length > 0 && (
                 <div className="action-prompt">
-                  <p>✓ Datos cargados correctamente</p>
                   <button
                     className="btn btn-primary"
                     onClick={() => setActiveTab('search')}
@@ -167,16 +177,6 @@ function App() {
             </div>
           )}
 
-          {activeTab !== 'upload' && (
-            <div className="query-plan">
-              <label htmlFor="plan-consulta">Malla para esta consulta</label>
-              <select id="plan-consulta" value={planId} onChange={e => setPlanId(e.target.value)}>
-                {Object.keys(plans).map(id => <option key={id} value={id}>{id}</option>)}
-                {customPlan && <option value="personalizada">Adicional · {customPlan.archivo}</option>}
-              </select>
-              <span>La selección se aplica solo al análisis en pantalla.</span>
-            </div>
-          )}
           {activeTab === 'search' && (
             <div className="tab-content fade-in">
               <StudentSearch

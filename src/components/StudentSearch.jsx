@@ -147,7 +147,7 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
                 Consulta de Estudiante
             </h2>
 
-            <div className="search-form">
+            <form className="search-form" onSubmit={e => { e.preventDefault(); handleSearch(); }}>
                 <div className="search-input-group">
                     <label htmlFor="rut-input">RUT (sin dígito verificador)</label>
                     <div className="input-with-button">
@@ -165,7 +165,7 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
                                 <option key={s.rut} value={s.rut} />
                             ))}
                         </datalist>
-                        <button onClick={() => handleSearch()} className="btn btn-secondary">
+                        <button type="submit" className="btn btn-secondary">
                             <Search size={18} />
                             Buscar
                         </button>
@@ -184,15 +184,23 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
                         )}
                     </div>
                 )}
-            </div>
+            </form>
+
+            {searchResult?.success && (
+                <div className="demographic-form">
+                    <button onClick={handleCalculate} className="btn btn-primary btn-lg">
+                        Calcular Indicador de Egreso
+                    </button>
+                </div>
+            )}
 
             {/* Student Table */}
             {studentStats.length > 0 && (
-                <div className="students-table-section">
-                    <h3 className="subsection-title">
+                <details className="input-details students-table-section">
+                    <summary>
                         <Users size={20} />
-                        Estudiantes Disponibles ({studentStats.length})
-                    </h3>
+                        Ver estudiantes disponibles ({studentStats.length})
+                    </summary>
 
                     <div className="table-container">
                         <table className="students-table">
@@ -216,7 +224,7 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
                                         onClick={() => handleRowClick(student.rut)}
                                         className={rut === student.rut ? 'selected' : ''}
                                     >
-                                        <td className="rut-cell">{student.rut}</td>
+                                        <td className="rut-cell"><button type="button" className="student-id-button">{student.rut}</button></td>
                                         <td>{student.totalCourses}</td>
                                         <td className={parseFloat(student.avgGrade) >= 4.0 ? 'grade-pass' : 'grade-fail'}>
                                             {student.avgGrade}
@@ -237,16 +245,10 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
                                 : `Mostrar todos (${filteredStudents.length})`}
                         </button>
                     )}
-                </div>
+                </details>
             )}
 
-            {searchResult?.success && (
-                <div className="demographic-form">
-                    <button onClick={handleCalculate} className="btn btn-primary btn-lg">
-                        Calcular Indicador de Egreso
-                    </button>
-                </div>
-            )}
+
         </div>
     );
 }

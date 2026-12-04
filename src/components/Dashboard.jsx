@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, GraduationCap } from 'lucide-react';
+import { BarChart3, ChevronDown, ListChecks, MapPin, MessagesSquare } from 'lucide-react';
+import ResultsSummary from './ResultsSummary';
 import { areaNames, territorySource } from '../utils/residencia';
 import ScoreCard from './ScoreCard';
 import RadarChart from './RadarChart';
@@ -48,7 +49,7 @@ function CourseTable({ groups, plan, showAttempts = false }) {
 }
 
 function MetricAudit({ item, plan, groups, metric }) {
-  return <section id="detalle-indicador" className="audit-content" aria-label={'Auditoría de ' + item.label}>
+  return <section id="detalle-indicador" tabIndex={-1} className="audit-content" aria-label={'Auditoría de ' + item.label}>
     <h3>{item.label} · malla {plan.id}</h3>
     <p>{item.description}</p><p><strong>{item.operation}</strong></p>
     <p>Valor {item.value === null ? 'pendiente' : fmt(item.value)} · Peso nominal {item.weight * 100}% ·
@@ -62,61 +63,81 @@ function MetricAudit({ item, plan, groups, metric }) {
     </div>}
     {['criticality','repetition','relevance'].includes(metric) && <CourseTable groups={groups} plan={plan}/>}
     {metric !== 'demographic' && <>
-    <h4>Registros incluidos ({item.incluidos.length})</h4>
+    <details className="secondary-details"><summary>Registros incluidos ({item.incluidos.length})</summary>
     {item.incluidos.map((r,i) => <RecordDetail key={i} record={r}/>)}
-    <h4>Registros excluidos ({item.excluidos.length})</h4>
-    {item.excluidos.map(({registro,motivo},i) => <RecordDetail key={i} record={registro} reason={motivo}/>)}
+    </details><details className="secondary-details"><summary>Registros excluidos ({item.excluidos.length})</summary>
+    {item.excluidos.map(({registro,motivo},i) => <RecordDetail key={i} record={registro} reason={motivo}/>)}</details>
     </>}
   </section>;
 }
 
+function DetailSection({ id, title, icon, meta, expanded, onToggle, children }) {
+  return <section className={'review-section ' + (expanded ? 'expanded' : '')} aria-labelledby={'toggle-' + id}>
+    <h3><button type="button" className="review-toggle" id={'toggle-' + id} onClick={onToggle}
+      aria-expanded={expanded} aria-controls={'section-' + id}>
+      {icon}<span>{title}</span>
+      <small>{meta}</small><ChevronDown className="review-chevron" size={17} aria-hidden="true"/>
+    </button></h3>
+    <div id={'section-' + id} className="review-content" hidden={!expanded}>{expanded && children}</div>
+  </section>;
+}
+
 export default function Dashboard({ studentRecords, criticalityData, curriculumData, residence, automatic, setResidence, studentRut, origin }) {
-  const [editingResidence, setEditingResidence] = useState(false);
+  const [section, setSection] = useState(null);
   const [metric, setMetric] = useState(null);
-  const [showAudit, setShowAudit] = useState(false);
   const result = useMemo(() => calculateExitIndicatorWithAudit(enrichGradesWithTraza(studentRecords, curriculumData),
     criticalityData, curriculumData, residence), [studentRecords, curriculumData, criticalityData, residence]);
-  const { components, totalScore, level, stats, subtotalAcademico, courseBreakdown, excluded } = result;
-  const unavailable = Object.values(components).filter(c => c.value === null);
-  return <div className="dashboard">
-    <div className="student-header"><h2><GraduationCap size={28}/> Consulta de {studentRut}</h2>
-      <span className="malla-badge">Malla aplicada {result.malla}</span></div>
-    <div className="main-score-card"><div className="main-score-info">
-      <h3 className="score-title">Indicador de Egreso</h3>
-      <strong className="result-value">{totalScore === null ? 'No comparable' : fmt(totalScore) + ' / 100 · ' + level}</strong>
-      <p>Puntaje compuesto de seguimiento académico. Las notas parciales permiten estimar resultados hasta el cierre oficial.</p>
-      {unavailable.length > 0 && <p>Componentes pendientes · {unavailable.map(c => c.label).join(', ')}.</p>}
-      <p><strong>{fmt(subtotalAcademico)} puntos</strong> de subtotal académico calculable.</p>
-      <div className="quick-stats"><span>{stats.totalCourses} de {stats.totalPlan} ramos con actividad incluida</span>
-        <span>Promedio parcial {stats.averageGrade}</span><span>Mayor semestre observado {stats.currentSemester ?? '—'}</span></div>
-    </div></div>
-    <section className="summary-card" aria-label="Residencia de origen del estudiante">
-      <h3>Residencia de origen</h3>
-      <p aria-live="polite">{components.demographic.operation} · Fuente {residence.fuente}</p>
-      <p>Dato automático · {automatic.estado} · {automatic.motivo}</p>
-      <button className="btn btn-secondary" aria-expanded={editingResidence} onClick={() => setEditingResidence(!editingResidence)}>Indicar residencia de origen</button>
-      {editingResidence && <fieldset className="residence-options"><legend>¿La residencia de origen pertenece al Gran Valparaíso?</legend>
-        {[[true,'Sí, dentro del Gran Valparaíso'], [false,'No, fuera del Gran Valparaíso'], [null,'Volver al dato del Excel']].map(([v,label]) =>
-          <button type="button" className="btn btn-secondary" key={label} aria-pressed={v === null ? residence.fuente !== 'Manual' : residence.fuente === 'Manual' && residence.dentro === v}
-            onClick={() => setResidence(v)}>{label}</button>)}
-      </fieldset>}
-      <details><summary>Ciudad y región declaradas en el archivo</summary><p>{origin.estado} · {origin.ciudad || origin.motivo} {origin.region}</p></details>
-    </section>
-    {result.afectadosNrc.length > 0 && <p className="alert-warning">El subtotal usa únicamente grupos admisibles. Indicadores con registros en revisión por NRC · {result.afectadosNrc.join(', ')}. El total queda pendiente.</p>}
-    {excluded.length > 0 && <div className="alert-warning"><strong>{excluded.length} grupos excluidos del cálculo sobre esta malla</strong>
-      {excluded.map(({registro,motivo},i) => <RecordDetail key={i} record={registro} reason={motivo}/>)}</div>}
-    <section className="components-section"><h2 className="section-title"><BarChart3 size={24}/> Indicadores</h2>
-      <div className="components-grid">{Object.entries(components).map(([id,c]) =>
-        <ScoreCard key={id} component={c} expanded={metric===id} onClick={() => setMetric(metric===id ? null : id)} />)}</div>
-      {metric && <MetricAudit item={components[metric]} metric={metric} plan={curriculumData} groups={courseBreakdown}/>}
-    </section>
-    <div className="audit-section"><button className="btn btn-secondary" aria-expanded={showAudit} onClick={() => setShowAudit(!showAudit)}>
-      {showAudit ? 'Ocultar' : 'Ver'} auditoría por asignatura</button>
-      {showAudit && <><CourseTable groups={courseBreakdown} plan={curriculumData} showAttempts/>
-        <h4>Grupos excluidos ({excluded.length})</h4>{excluded.map(({registro,motivo},i) => <RecordDetail key={i} record={registro} reason={motivo}/>)}</>}
+  const { components, totalScore, courseBreakdown, excluded } = result;
+  const calculated = Object.values(components).filter(c => c.aporte !== null).length;
+  const toggle = id => setSection(current => current === id ? null : id);
+  const review = (id, targetMetric = null) => {
+    setSection(id);
+    if (id === 'metrics') setMetric(targetMetric);
+    requestAnimationFrame(() => document.getElementById(targetMetric ? 'detalle-indicador' : 'toggle-' + id)?.focus());
+  };
+  const residenceStatus = residence.dentro === null ? 'Por confirmar' :
+    (residence.dentro ? 'Dentro' : 'Fuera') + ' · ' + residence.fuente;
+  return <div className="dashboard results-page">
+    <header className="results-heading">
+      <h2>Resumen académico</h2>
+      <p>Estudiante <strong>{studentRut}</strong><span aria-hidden="true"> / </span>Malla {result.malla}</p>
+    </header>
+    <ResultsSummary result={result} onReview={review}/>
+    <div className="review-list" aria-label="Detalles de la consulta">
+      <DetailSection id="residence" title="Residencia de origen" icon={<MapPin aria-hidden="true" size={19}/>} meta={residenceStatus}
+        expanded={section === 'residence'} onToggle={() => toggle('residence')}>
+        <fieldset className="residence-options"><legend>¿La residencia de origen pertenece al Gran Valparaíso?</legend>
+          {[[true,'Sí, dentro del Gran Valparaíso'], [false,'No, fuera del Gran Valparaíso'], [null,'Volver al dato del Excel']].map(([v,label]) =>
+            <button type="button" className="btn btn-secondary" key={label} aria-pressed={v === null ? residence.fuente !== 'Manual' : residence.fuente === 'Manual' && residence.dentro === v}
+              onClick={() => setResidence(v)}>{label}</button>)}
+        </fieldset>
+        <p aria-live="polite">{components.demographic.operation} · Fuente {residence.fuente}</p>
+        <details className="secondary-details"><summary>Ver datos del archivo</summary>
+          <p>{automatic.estado} · {automatic.motivo}</p><p>Ciudad y región de origen · {origin.ciudad || origin.motivo || origin.estado} {origin.region}</p>
+        </details>
+      </DetailSection>
+      <DetailSection id="metrics" title="Desglose de indicadores" icon={<BarChart3 aria-hidden="true" size={19}/>} meta={calculated + ' de 7 calculados'}
+        expanded={section === 'metrics'} onToggle={() => toggle('metrics')}>
+        <div className="metric-list">{Object.entries(components).map(([id,c]) => <div key={id}>
+          <ScoreCard component={c} expanded={metric===id} onClick={() => setMetric(metric===id ? null : id)}/>
+          {metric === id && <MetricAudit item={c} metric={id} plan={curriculumData} groups={courseBreakdown}/>}
+        </div>)}</div>
+        <details className="secondary-details"><summary>Ver gráfico de los componentes</summary><RadarChart components={components}/></details>
+      </DetailSection>
+      <DetailSection id="audit" title="Auditoría por asignatura" icon={<ListChecks aria-hidden="true" size={19}/>}
+        meta={excluded.length ? excluded.length + (excluded.length === 1 ? ' intento en revisión' : ' intentos en revisión') : 'Sin exclusiones'}
+        expanded={section === 'audit'} onToggle={() => toggle('audit')}>
+        {excluded.length > 0 && <div className="audit-exclusions"><h4>Intentos excluidos ({excluded.length})</h4>
+          {result.afectadosNrc.length > 0 && <p>Hay varias secciones para una misma oportunidad. El subtotal usa los intentos admisibles. Indicadores con registros en revisión por NRC · {result.afectadosNrc.join(', ')}.</p>}
+          {excluded.map(({registro,motivo},i) => <RecordDetail key={i} record={registro} reason={motivo}/>)}</div>}
+        <h4>Asignaturas con actividad incluida ({courseBreakdown.length})</h4>
+        {courseBreakdown.length > 0 && <CourseTable groups={courseBreakdown} plan={curriculumData} showAttempts/>}
+      </DetailSection>
+      {totalScore !== null && <DetailSection id="advice" title="Recomendaciones de seguimiento" icon={<MessagesSquare aria-hidden="true" size={19}/>}
+        expanded={section === 'advice'} onToggle={() => toggle('advice')}>
+        <RecommendationPanel recommendations={generateRecommendations(result, studentRecords)}/>
+      </DetailSection>}
     </div>
-    {totalScore !== null && <RecommendationPanel recommendations={generateRecommendations(result, studentRecords)}/>}
-    <RadarChart components={components}/>
     <ExportPanel indicatorResult={result} studentRut={studentRut}/>
   </div>;
 }

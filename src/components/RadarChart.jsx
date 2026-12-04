@@ -128,9 +128,6 @@ export default function RadarChart({ components }) {
 
     return (
         <div className="radar-chart-section">
-            <h2 className="section-title">
-                📊 Visualización Radar
-            </h2>
 
             <div className="radar-container">
                 <svg

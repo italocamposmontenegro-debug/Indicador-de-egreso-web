@@ -86,23 +86,23 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
                 <div className="dropzone-content">
                     <Upload size={48} className="dropzone-icon" />
                     <p className="dropzone-text">
-                        Arrastra notas y catálogos aquí o <span className="dropzone-link">haz clic para seleccionar</span>
+                        Arrastra el consolidado de notas o <span className="dropzone-link">haz clic para seleccionar</span>
                     </p>
                     <p className="dropzone-hint">
-                        Formatos aceptados: .xlsx, .csv, .json
+                        Excel, CSV o JSON
                     </p>
                 </div>
             </div>
 
-            <div className="summary-card">
-                <label htmlFor="archivo-sociodemografico"><strong>Excel sociodemográfico (opcional)</strong></label>
+            <details className="input-details">
+                <summary>Agregar Excel sociodemográfico (opcional)</summary>
                 <p>El cruce usa el RUT. Para la residencia de origen se usa «CIUDAD ORIGEN» o «COMUNA DE ORIGEN». También puedes indicarla en los resultados de cada estudiante.</p>
-                <input id="archivo-sociodemografico" type="file" accept=".xlsx,.xls" onChange={e => {
+                <input id="archivo-sociodemografico" aria-label="Excel sociodemográfico (opcional)" type="file" accept=".xlsx,.xls" onChange={e => {
                     const files = Array.from(e.target.files);
                     e.target.value = '';
                     processFiles(files, 'origin');
                 }}/>
-            </div>
+            </details>
             {errors.length > 0 && (
                 <div className="upload-errors">
                     {errors.map((err, idx) => (
@@ -116,7 +116,7 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
 
             {loadedFiles && Object.keys(loadedFiles).length > 0 && (
                 <div className="loaded-files">
-                    <h3>Archivos cargados:</h3>
+                    <h3>Archivos cargados</h3>
                     <div className="files-list">
                         {Object.entries(loadedFiles).map(([type, info]) => (
                             <div key={type} className="file-item">
@@ -133,14 +133,14 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
                 </div>
             )}
 
-            <div className="file-types-info">
-                <h4>Tipos de archivos esperados:</h4>
+            <details className="input-details">
+                <summary>Formatos de archivo y catálogos de malla</summary>
                 <ul>
                     <li><strong>Notas parciales.</strong> Carga el consolidado para consultar el historial académico. Un archivo con el mismo nombre reemplaza su carga anterior en esta sesión.</li>
                     <li><strong>Procedencia opcional.</strong> La residencia de origen se consulta en la carga sociodemográfica y puede editarse para cada estudiante.</li>
                     <li>Las mallas 2015, 2025 y 2026 ya están disponibles. Puedes cargar un JSON de criticidad por plan o una malla adicional con códigos.</li>
                 </ul>
-            </div>
+            </details>
         </div>
     );
 }

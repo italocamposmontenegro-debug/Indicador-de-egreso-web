@@ -22,10 +22,6 @@ export default function RecommendationPanel({ recommendations }) {
 
     return (
         <div className="recommendations-container">
-            <h2 className="section-title">
-                <Lightbulb size={24} />
-                Recomendaciones Personalizadas
-            </h2>
 
             <div className="recommendations-grid">
                 {recommendations.map((rec, index) => {
