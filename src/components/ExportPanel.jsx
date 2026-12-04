@@ -5,6 +5,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { formatPoints } from '../utils/seguimiento.js';
 import { buildDraft } from '../utils/informe.js';
 import { Copy, FileText, Check } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -25,9 +26,10 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
     const [copied, setCopied] = useState(false);
     const [generating, setGenerating] = useState(false);
 
-    const { components, totalScore, level, stats } = indicatorResult;
+    const { components, totalScore, academicIndicator } = indicatorResult;
 
-    const scoreText = totalScore === null ? 'No comparable' : totalScore.toFixed(2) + ' / 100';
+    const scoreText = totalScore === null ? 'Pendiente de revisión' : formatPoints(totalScore) + ' / 100';
+    const academicText = academicIndicator.points === null ? 'Sin notas evaluables' : formatPoints(academicIndicator.points) + ' de ' + academicIndicator.maximum + ' puntos académicos evaluables';
     const componentText = value => value == null ? 'Pendiente' : (value * 100).toFixed(2) + '%';
 
     const generateTextReport = () => {
@@ -36,13 +38,7 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
         report += `Estudiante RUT: ${studentRut}\n`;
         report += `Fecha de generación: ${new Date().toLocaleDateString('es-CL')}\n\n`;
 
-        report += `RESULTADO GENERAL\n`;
-        report += `${'-'.repeat(20)}\n`;
-        report += `Puntaje compuesto: ${scoreText}\n`;
-        report += `Malla aplicada: ${indicatorResult.malla}\nSubtotal académico: ${indicatorResult.subtotalAcademico.toFixed(2)} puntos\nEstado: ${level}\n`;
-        report += `Cursos totales: ${stats.totalCourses}\n`;
-        report += `Ramos con al menos un promedio parcial >= 4,0: ${stats.approvedCourses}\n`;
-        report += `Promedio parcial: ${stats.averageGrade}\n\n`;
+        report += reportSections[0].title.toUpperCase() + '\n' + reportSections[0].lines.join('\n') + '\n\n';
 
         report += `DESGLOSE DE COMPONENTES\n`;
         report += `${'-'.repeat(20)}\n`;
@@ -51,10 +47,11 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
             report += `${comp.label}: ${componentText(comp.value)} (peso ${comp.weight * 100}%, aporte ${comp.aporte === null ? "pendiente" : comp.aporte.toFixed(2) + " puntos"})\n`;
         });
 
+        report += 'Índice complementario con residencia: ' + scoreText + '\n';
         report += components.demographic.operation + ' · Fuente ' + components.demographic.residencia.fuente + '\n';
         if (indicatorResult.afectadosNrc.length) report += 'Grupos en revisión por NRC. Subtotal académico parcial.\n';
 
-        for (const section of reportSections) {
+        for (const section of reportSections.slice(1)) {
             report += '\n' + section.title + '\n' + section.lines.join('\n') + '\n';
         }
         report += `\n${'='.repeat(40)}\n`;
@@ -98,13 +95,6 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
             const textColor = [51, 51, 51];
             const mutedColor = [128, 128, 128];
 
-            // Level colors
-            const levelColors = {
-                'Alto': [16, 185, 129],
-                'Medio': [245, 158, 11],
-                'Bajo': [239, 68, 68]
-            };
-
             // Header
             doc.setFillColor(...primaryColor);
             doc.rect(0, 0, pageWidth, 35, 'F');
@@ -143,53 +133,21 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
 
             y += 30;
 
-            // Main Result Section
+            // La pantalla, el portapapeles y la exportación comparten el mismo párrafo.
+            doc.setTextColor(...primaryColor);
             doc.setFontSize(12);
             doc.setFont('helvetica', 'bold');
-            doc.setTextColor(...primaryColor);
-            doc.text('RESULTADO GENERAL', margin, y);
-
-            y += 5;
-            doc.setDrawColor(...accentColor);
-            doc.setLineWidth(1);
-            doc.line(margin, y, margin + 50, y);
-
-            y += 15;
-
-            // Score Circle (simulated with text)
-            const scoreX = margin + 25;
-            doc.setFillColor(...(levelColors[level] || accentColor));
-            doc.circle(scoreX, y + 10, 18, 'F');
-
-            doc.setTextColor(255, 255, 255);
-            doc.setFontSize(20);
-            doc.setFont('helvetica', 'bold');
-            doc.text(`${totalScore === null ? 'S/D' : totalScore.toFixed(0)}`, scoreX, y + 12, { align: 'center' });
-
-            // Level Badge
-            const levelX = scoreX + 40;
-            doc.setTextColor(...textColor);
-            doc.setFontSize(14);
-            doc.setFont('helvetica', 'bold');
-            doc.text(scoreText, levelX, y + 5);
-
-            doc.setFont('helvetica', 'normal');
+            doc.text('INDICADOR ACADÉMICO DE EGRESO', margin, y);
+            doc.setFontSize(16);
+            doc.setTextColor(15, 92, 90);
+            doc.text(academicText, margin, y + 10);
+            y += 20;
             doc.setFontSize(10);
-            doc.setTextColor(...mutedColor);
-
-            const levelDescriptions = {
-                'Alto': 'Excelente desempeño académico',
-                'Medio': 'Desempeño satisfactorio con oportunidades de mejora',
-                'Bajo': 'Requiere atención prioritaria'
-            };
-            doc.text(levelDescriptions[level] || 'Consulta los datos pendientes del borrador', levelX, y + 12);
-
-            // Stats
+            doc.setFont('helvetica', 'normal');
             doc.setTextColor(...textColor);
-            doc.setFontSize(9);
-            doc.text(`Ramos con actividad incluida: ${stats.totalCourses} | Promedio parcial: ${stats.averageGrade}`, levelX, y + 20);
-
-            y += 40;
+            const summaryLines = doc.splitTextToSize(reportSections[0].lines[0], contentWidth);
+            doc.text(summaryLines, margin, y);
+            y += summaryLines.length * 4.2 + 10;
 
             // Components Table
             doc.setFontSize(12);
@@ -263,16 +221,14 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
 
             doc.setFont('helvetica', 'bold');
             doc.setTextColor(...textColor);
-            doc.text('TOTAL', margin + 2, y);
-            doc.setTextColor(...(levelColors[level] || accentColor));
+            doc.text('ÍNDICE COMPLEMENTARIO CON RESIDENCIA', margin + 2, y);
+            doc.setTextColor(...primaryColor);
             doc.text(scoreText, margin + 135, y);
 
             y += 15;
 
             doc.setFontSize(9);
             doc.setTextColor(...textColor);
-            doc.text('Subtotal académico calculable: ' + indicatorResult.subtotalAcademico.toFixed(2) + ' puntos.', margin, y);
-            y += 8;
             const residence = components.demographic.residencia;
             doc.text('Residencia de origen | ' + residence.estado + ' | Fuente ' + residence.fuente, margin, y);
             if (indicatorResult.afectadosNrc.length) doc.text('Subtotal parcial por conflicto de NRC.', margin, y + 5);
@@ -310,7 +266,7 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
                 }
             };
             newDraftPage();
-            for (const section of reportSections) {
+            for (const section of [{ ...reportSections[0], title: 'Cobertura de la malla', lines: reportSections[0].lines.slice(1) }, ...reportSections.slice(1)]) {
                 ensureSpace(16);
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(11);

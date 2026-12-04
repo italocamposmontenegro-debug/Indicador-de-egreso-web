@@ -248,7 +248,7 @@ function getProfileStrategy(level, totalScore, components) {
             type: 'danger',
             icon: '🎯',
             title: 'Plan de Estabilización',
-            description: `Indicador actual: ${totalScore.toFixed(1)}%. Prioridad: estabilizar y recuperar.`,
+            description: `Índice complementario con residencia de ${totalScore.toLocaleString("es-CL", { maximumFractionDigits: 1 })} sobre 100 puntos.`,
             actions: [
                 'Agenda una cita urgente con tu jefe de carrera',
                 `Área crítica 1: ${weakestComponents[0].label} (${(weakestComponents[0].value * 100).toFixed(0)}%)`,
@@ -263,7 +263,7 @@ function getProfileStrategy(level, totalScore, components) {
             type: 'warning',
             icon: '⚡',
             title: 'Plan de Optimización',
-            description: `Indicador actual: ${totalScore.toFixed(1)}%. Objetivo: superar el 80%.`,
+            description: `Índice complementario con residencia de ${totalScore.toLocaleString("es-CL", { maximumFractionDigits: 1 })} sobre 100 puntos.`,
             actions: [
                 `Fortalece: ${weakestComponents[0].label} (${(weakestComponents[0].value * 100).toFixed(0)}%)`,
                 `Mejora: ${weakestComponents[1].label} (${(weakestComponents[1].value * 100).toFixed(0)}%)`,
@@ -277,7 +277,7 @@ function getProfileStrategy(level, totalScore, components) {
             type: 'success',
             icon: '🚀',
             title: 'Plan de Proyección Profesional',
-            description: `Indicador sobresaliente: ${totalScore.toFixed(1)}%. Momento de proyectarte.`,
+            description: `Índice complementario con residencia de ${totalScore.toLocaleString("es-CL", { maximumFractionDigits: 1 })} sobre 100 puntos.`,
             actions: [
                 'Explora programas de intercambio o pasantías internacionales',
                 'Considera postular a becas de posgrado o especialización',
@@ -291,29 +291,4 @@ function getProfileStrategy(level, totalScore, components) {
     return recommendations;
 }
 
-/**
- * Get a summary text for the student's overall situation
- */
-export function getSummaryText(indicatorResult) {
-    const { level, totalScore, stats } = indicatorResult;
-    if (totalScore === null) return 'Puntaje no comparable. Revisa las entradas pendientes en la auditoría.';
-
-    let levelText;
-    switch (level) {
-        case 'Alto':
-            levelText = 'excelente desempeño';
-            break;
-        case 'Medio':
-            levelText = 'desempeño satisfactorio con oportunidades de mejora';
-            break;
-        case 'Bajo':
-            levelText = 'desempeño que requiere atención prioritaria';
-            break;
-        default:
-            levelText = 'desempeño evaluado';
-    }
-
-    return `El estudiante presenta un **${levelText}** con un Indicador de Egreso de **${totalScore.toFixed(1)}%** ` +
-        `(Nivel ${level}). Ha cursado ${stats.totalCourses} asignaturas, ` +
-        `con ${stats.approvedCourses} ramos con promedio parcial de al menos 4,0 y media general de ${stats.averageGrade}. `;
-}
+export { studentSummary as getSummaryText } from './seguimiento.js';

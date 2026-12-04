@@ -355,3 +355,77 @@ test('La región sola no acredita la comuna y dos columnas de origen discordante
   const data = workbook([['RUT','CIUDAD ORIGEN','COMUNA DE ORIGEN'],['DEMO01','Quillota','Viña del Mar']]).data;
   assert.equal(selectResidence(data).estado,'contradictoria');
 });
+
+test('El indicador académico se obtiene con una asignatura y su escala excluye residencia y pesos pendientes', () => {
+  const inside = scoreWith(selectResidence(null,'DEMO01',true));
+  const outside = scoreWith(selectResidence(null,'DEMO01',false));
+  assert.equal(inside.academicIndicator.points,84);
+  assert.equal(inside.academicIndicator.maximum,95);
+  assert.deepEqual(inside.academicIndicator,outside.academicIndicator);
+  const partial = consult([row('FG1'),row('ZZZZ9999')]);
+  assert.equal(partial.totalScore,null);
+  assert.equal(partial.academicIndicator.maximum,85);
+  assert.equal(partial.academicIndicator.points,partial.subtotalAcademico);
+  assert.equal(consult([row('ZZZZ9999')]).academicIndicator.points,null);
+});
+
+test('La comparación temporal usa el intervalo registrado, incluye huecos y avisa solo al superar 14 semestres', () => {
+  const start = row('KINE1032',{ PERIODO:201810 });
+  const atLimit = consult([start,row('KINE1032',{ PERIODO:202420 })]).trajectory;
+  assert.equal(atLimit.elapsed,14);
+  assert.equal(atLimit.overSevenYears,false);
+  const longer = consult([start,row('ZZZZ9999',{ PERIODO:202510 })]).trajectory;
+  assert.equal(longer.elapsed,15);
+  assert.equal(longer.overSevenYears,true);
+  assert.equal(longer.activeTerms,2);
+  assert.equal(longer.planTerms,10);
+  const special = consult([row('KINE1032',{ PERIODO:202215 })]).trajectory;
+  assert.equal(special.elapsed,null);
+  assert.equal(special.unplaced,true);
+});
+
+test('Un semestre curricular requiere evidencia parcial suficiente para cada ramo distinto del semestre elegido', () => {
+  const first = plans['2015'].semestres[0].asignaturas;
+  const rows = first.map(c => row(c.codigo,{ NOTA:4.5 }));
+  assert.equal(consult(rows).trajectory.covered,1);
+  assert.equal(consult([...rows.slice(1),rows[1]]).trajectory.covered,0);
+  assert.equal(consult([row('ZZZZ9999')]).trajectory.covered,null);
+  const conflict = [...rows,[...rows[0]]];
+  conflict.at(-1)[headers.indexOf('NRC')]='SEGUNDA';
+  assert.equal(consult(conflict).trajectory.covered,0);
+  assert.equal(consult([row('FG1')],'2026').trajectory.semesters.find(s=>s.semester===7).evaluated,1);
+});
+
+test('El promedio da un voto por intento redondeado y el resumen para copiar usa exclusivamente evidencia académica', async () => {
+  const { studentSummary } = await import('./src/utils/seguimiento.js');
+  const r = consult([row('KINE1032',{NOTA:1,PESO:25}),row('KINE1032',{NOTA:5,PESO:75,IDNOTA:'E2'}),
+    row('KINE1032',{NOTA:2,OPORTUNIDAD:2}),row('ZZZZ9999')]);
+  assert.equal(r.stats.averageGrade,'3.00');
+  assert.equal(r.academicIndicator.gradeSum,6);
+  const summary = studentSummary(r);
+  assert.match(summary,/2 intentos/);
+  assert.match(summary,/1 asignatura/);
+  assert.match(summary,/3,00/);
+  assert.doesNotMatch(summary,/residencia|no comparable|retirado|excluido|faltan|DEMO01/i);
+});
+
+test('Una trayectoria inicial con seis intentos conserva el promedio y el puntaje en el borrador', async () => {
+  const { buildDraft } = await import('./src/utils/informe.js');
+  const { studentSummary } = await import('./src/utils/seguimiento.js');
+  const cases = [
+    ['QUIM1012', 1.5], ['ANAT1001', 2.1], ['FIPL1300', 2.7],
+    ['KINE1010', 3.2], ['KINE1021', 2.3], ['QUIM1012', 4.0]
+  ];
+  const rows = cases.map(([code, nota], i) => row(code, {
+    NOTA: nota, PERIODO: i < 4 ? 202410 : 202420, OPORTUNIDAD: i === 5 ? 2 : 1
+  }));
+  const result = consult([...rows, row('ZZZZ9999', { PERIODO: 202420 })]);
+  assert.equal(result.stats.averageGrade, '2.63');
+  assert.equal(result.stats.approvedCourses, 1);
+  assert.equal(result.academicIndicator.points.toFixed(2), '42.02');
+  assert.equal(result.academicIndicator.maximum, 85);
+  assert.equal(result.trajectory.elapsed, 2);
+  assert.equal(result.trajectory.covered, 0);
+  assert.match(studentSummary(result), /42,02 de 85 puntos/);
+  assert.equal(buildDraft(result).sections[0].lines[0], studentSummary(result));
+});

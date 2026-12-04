@@ -1,5 +1,7 @@
 import { criticalityIndex, missingCriticality } from './criticality.js';
 
+import { summarizeTrajectory, termLabel } from './seguimiento.js';
+
 const courseKey = r => r.codigoMalla || r.codigoAsignatura;
 const inPlan = r => [true, 1, '1', 'true', 'sí', 'si', 'yes'].includes(r.enMalla);
 const dateKnown = r => Number.isInteger(r.anio) && r.anio >= 2000 && r.anio <= 2100 && [1, 2].includes(r.semestre);
@@ -67,7 +69,6 @@ export function calculateExitIndicatorWithAudit(studentRecords = [], criticality
   const last = indices.length ? Math.max(...indices) : null;
   const years = dated.length ? (last - first + 1) / 2 : null;
   const delay = years === null ? null : Math.max(0, years - 5);
-  const termLabel = i => Math.floor(i/2) + '-' + (i%2+1);
   components.permanence = component('Permanencia', 0.20,
     'Años = semestres entre el primero y el último, ambos incluidos / 2. Retraso = máx(0, años − 5). Valor = 1 − retraso / 5, limitado a [0, 1].',
     years === null || undated.length ? null : clamp(1 - delay / 5),
@@ -112,7 +113,11 @@ export function calculateExitIndicatorWithAudit(studentRecords = [], criticality
   const stats = { totalCourses: groups.length, approvedCourses: new Set(hit.map(courseKey)).size,
     averageGrade: mean === null ? '—' : mean.toFixed(2), currentSemester: lastSemester,
     coveragePct: totalPlan ? groups.length * 100 / totalPlan : 0, totalPlan };
-  return { components, totalScore, subtotal, subtotalAcademico, afectadosNrc, level, malla: plan.id, stats, excluded, courseBreakdown: groups,
+  const scored = academic.filter(([,c]) => Number.isFinite(c.aporte));
+  const academicIndicator = { points:scored.length ? subtotalAcademico : null,
+    maximum:Math.round(scored.reduce((s,[,c]) => s+c.weight*100,0)), attempts:count, gradeSum:sum };
+  const trajectory = summarizeTrajectory(studentRecords.filter(dateKnown).map(termIndex), studentRecords.length, groups, plan);
+  return { components, totalScore, subtotal, subtotalAcademico, academicIndicator, trajectory, afectadosNrc, level, malla: plan.id, stats, excluded, courseBreakdown: groups,
     audit: { approvalRate: { rate: components.approvalRate.value }, repetition: { value: components.repetition.value } } };
 }
 

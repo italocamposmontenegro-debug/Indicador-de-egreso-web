@@ -88,23 +88,20 @@ export default function Dashboard({ studentRecords, criticalityData, curriculumD
   const result = useMemo(() => calculateExitIndicatorWithAudit(enrichGradesWithTraza(studentRecords, curriculumData),
     criticalityData, curriculumData, residence), [studentRecords, curriculumData, criticalityData, residence]);
   const { components, totalScore, courseBreakdown, excluded } = result;
-  const calculated = Object.values(components).filter(c => c.aporte !== null).length;
   const toggle = id => setSection(current => current === id ? null : id);
   const review = (id, targetMetric = null) => {
     setSection(id);
     if (id === 'metrics') setMetric(targetMetric);
     requestAnimationFrame(() => document.getElementById(targetMetric ? 'detalle-indicador' : 'toggle-' + id)?.focus());
   };
-  const residenceStatus = residence.dentro === null ? 'Por confirmar' :
-    (residence.dentro ? 'Dentro' : 'Fuera') + ' · ' + residence.fuente;
   return <div className="dashboard results-page">
     <header className="results-heading">
-      <h2>Resumen académico</h2>
+      <h2>Seguimiento individual</h2>
       <p>Estudiante <strong>{studentRut}</strong><span aria-hidden="true"> / </span>Malla {result.malla}</p>
     </header>
-    <ResultsSummary result={result} onReview={review}/>
+    <ResultsSummary key={studentRut + result.malla} result={result} onReview={review}/>
     <div className="review-list" aria-label="Detalles de la consulta">
-      <DetailSection id="residence" title="Residencia de origen" icon={<MapPin aria-hidden="true" size={19}/>} meta={residenceStatus}
+      <DetailSection id="residence" title="Residencia de origen" icon={<MapPin aria-hidden="true" size={19}/>}
         expanded={section === 'residence'} onToggle={() => toggle('residence')}>
         <fieldset className="residence-options"><legend>¿La residencia de origen pertenece al Gran Valparaíso?</legend>
           {[[true,'Sí, dentro del Gran Valparaíso'], [false,'No, fuera del Gran Valparaíso'], [null,'Volver al dato del Excel']].map(([v,label]) =>
@@ -116,7 +113,7 @@ export default function Dashboard({ studentRecords, criticalityData, curriculumD
           <p>{automatic.estado} · {automatic.motivo}</p><p>Ciudad y región de origen · {origin.ciudad || origin.motivo || origin.estado} {origin.region}</p>
         </details>
       </DetailSection>
-      <DetailSection id="metrics" title="Desglose de indicadores" icon={<BarChart3 aria-hidden="true" size={19}/>} meta={calculated + ' de 7 calculados'}
+      <DetailSection id="metrics" title="Desglose de indicadores" icon={<BarChart3 aria-hidden="true" size={19}/>}
         expanded={section === 'metrics'} onToggle={() => toggle('metrics')}>
         <div className="metric-list">{Object.entries(components).map(([id,c]) => <div key={id}>
           <ScoreCard component={c} expanded={metric===id} onClick={() => setMetric(metric===id ? null : id)}/>
@@ -125,12 +122,11 @@ export default function Dashboard({ studentRecords, criticalityData, curriculumD
         <details className="secondary-details"><summary>Ver gráfico de los componentes</summary><RadarChart components={components}/></details>
       </DetailSection>
       <DetailSection id="audit" title="Auditoría por asignatura" icon={<ListChecks aria-hidden="true" size={19}/>}
-        meta={excluded.length ? excluded.length + (excluded.length === 1 ? ' intento en revisión' : ' intentos en revisión') : 'Sin exclusiones'}
         expanded={section === 'audit'} onToggle={() => toggle('audit')}>
         {excluded.length > 0 && <div className="audit-exclusions"><h4>Intentos excluidos ({excluded.length})</h4>
           {result.afectadosNrc.length > 0 && <p>Hay varias secciones para una misma oportunidad. El subtotal usa los intentos admisibles. Indicadores con registros en revisión por NRC · {result.afectadosNrc.join(', ')}.</p>}
           {excluded.map(({registro,motivo},i) => <RecordDetail key={i} record={registro} reason={motivo}/>)}</div>}
-        <h4>Asignaturas con actividad incluida ({courseBreakdown.length})</h4>
+        <h4>Asignaturas con notas incluidas ({courseBreakdown.length})</h4>
         {courseBreakdown.length > 0 && <CourseTable groups={courseBreakdown} plan={curriculumData} showAttempts/>}
       </DetailSection>
       {totalScore !== null && <DetailSection id="advice" title="Recomendaciones de seguimiento" icon={<MessagesSquare aria-hidden="true" size={19}/>}
