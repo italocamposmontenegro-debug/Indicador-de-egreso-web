@@ -11,7 +11,7 @@ export default function RadarChart({ components }) {
     const levels = 5; // Concentric circles
 
     // Component keys and their short labels for the chart
-    const componentKeys = Object.keys(components);
+    const componentKeys = Object.keys(components).filter(key => components[key].weight > 0);
     const shortLabels = {
         approvalRate: 'Aprobación',
         performance: 'Rendimiento',

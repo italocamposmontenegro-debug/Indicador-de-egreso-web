@@ -236,7 +236,7 @@ function getProfileStrategy(level, totalScore, components) {
 
     // Find weakest components
     const sortedComponents = Object.entries(components)
-        .filter(([key]) => key !== 'demographic')
+        .filter(([key, comp]) => key !== 'demographic' && comp.weight > 0 && comp.value !== null)
         .map(([key, comp]) => ({ key, ...comp }))
         .sort((a, b) => a.value - b.value);
 
@@ -248,7 +248,7 @@ function getProfileStrategy(level, totalScore, components) {
             type: 'danger',
             icon: '🎯',
             title: 'Plan de Estabilización',
-            description: `Índice complementario con residencia de ${totalScore.toLocaleString("es-CL", { maximumFractionDigits: 1 })} sobre 100 puntos.`,
+            description: `Indicador de egreso de ${totalScore.toLocaleString("es-CL", { maximumFractionDigits: 1 })} sobre 100 puntos.`,
             actions: [
                 'Agenda una cita urgente con tu jefe de carrera',
                 `Área crítica 1: ${weakestComponents[0].label} (${(weakestComponents[0].value * 100).toFixed(0)}%)`,
@@ -263,7 +263,7 @@ function getProfileStrategy(level, totalScore, components) {
             type: 'warning',
             icon: '⚡',
             title: 'Plan de Optimización',
-            description: `Índice complementario con residencia de ${totalScore.toLocaleString("es-CL", { maximumFractionDigits: 1 })} sobre 100 puntos.`,
+            description: `Indicador de egreso de ${totalScore.toLocaleString("es-CL", { maximumFractionDigits: 1 })} sobre 100 puntos.`,
             actions: [
                 `Fortalece: ${weakestComponents[0].label} (${(weakestComponents[0].value * 100).toFixed(0)}%)`,
                 `Mejora: ${weakestComponents[1].label} (${(weakestComponents[1].value * 100).toFixed(0)}%)`,
@@ -277,7 +277,7 @@ function getProfileStrategy(level, totalScore, components) {
             type: 'success',
             icon: '🚀',
             title: 'Plan de Proyección Profesional',
-            description: `Índice complementario con residencia de ${totalScore.toLocaleString("es-CL", { maximumFractionDigits: 1 })} sobre 100 puntos.`,
+            description: `Indicador de egreso de ${totalScore.toLocaleString("es-CL", { maximumFractionDigits: 1 })} sobre 100 puntos.`,
             actions: [
                 'Explora programas de intercambio o pasantías internacionales',
                 'Considera postular a becas de posgrado o especialización',

@@ -25,8 +25,10 @@ export function buildDraft(result) {
     else if (!r.conflictoNrc) recommendations.push('Revisar las filas de origen de ' + attempt + '. Motivo: ' + motivo);
     if (criticidad && !courses.has(r.codigoMalla)) courses.set(r.codigoMalla, { label: courseName(r), criticality: criticidad, included: false });
   }
-  const critical = [];
-  for (const c of [...courses.values()].sort((a,b) => (b.criticality.puntaje ?? 0) - (a.criticality.puntaje ?? 0))) {
+  const critical = components.criticality.weight === 0 ? [components.criticality.description] : [];
+  const ranked = components.criticality.weight > 0 ? [...courses.values()].sort((a,b) =>
+    (b.criticality.puntaje ?? 0) - (a.criticality.puntaje ?? 0)) : [];
+  for (const c of ranked) {
     const crit = c.criticality;
     if (Number.isFinite(crit.puntaje)) {
       critical.push(c.label + ' · ' + crit.puntaje + '/5 · ' + crit.fuente + (c.included ? '.' : '. Actividad en revisión.'));
@@ -47,7 +49,7 @@ export function buildDraft(result) {
     pending.push('Residencia de origen pendiente. ' + residence.motivo);
     recommendations.push('Confirmar la comuna de residencia de origen para completar el componente territorial.');
   }
-  const incomplete = Object.values(components).filter(c => c.aporte === null);
+  const incomplete = Object.values(components).filter(c => c.weight > 0 && c.aporte === null);
   if (incomplete.length) pending.push('Componentes pendientes: ' + incomplete.map(c => c.label).join(', ') + '.');
   if (!recommendations.length && components.performance.incluidos.length) {
     const recorded = components.performance.incluidos;

@@ -35,10 +35,11 @@ function component(label, weight, description, value, operation, incluidos, excl
 
 // Usar los aportes de las mismas fichas que se muestran. Un dato faltante nunca vale cero.
 export function reconcileComponents(components, completeScope = true) {
-  const items = Object.values(components);
+  const entries = Object.values(components);
+  const items = entries.filter(c => c.weight !== 0);
   const known = items.filter(c => Number.isFinite(c.aporte));
   const subtotal = known.reduce((s,c) => s + c.aporte, 0);
-  return { subtotal, totalScore: completeScope && known.length === 7 ? subtotal : null };
+  return { subtotal, totalScore: completeScope && entries.length === 7 && items.length > 0 && known.length === items.length ? subtotal : null };
 }
 
 export function calculateExitIndicatorWithAudit(studentRecords = [], criticality, plan = {}, demographic = {}) {
@@ -50,16 +51,19 @@ export function calculateExitIndicatorWithAudit(studentRecords = [], criticality
     else records.push(r);
   }
   const groups = groupCourses(records, index);
+  const criticalityApplies = !['2025', '2026'].includes(String(plan.id));
+  // Los cinco pesos académicos restantes conservan sus proporciones. Residencia siempre vale 5.
+  const academicScale = criticalityApplies ? 1 : 95 / 85;
   const count = records.length;
   const hit = records.filter(r => r.nota >= 4);
   const sum = records.reduce((s,r) => s + r.nota, 0);
   const mean = count ? sum / count : null;
   const extra = count - groups.length;
   const components = {};
-  components.approvalRate = component('Aprobación estimada con notas parciales', 0.25,
+  components.approvalRate = component('Aprobación estimada con notas parciales', 0.25 * academicScale,
     'Intentos con promedio parcial redondeado ≥ 4,0 / intentos incluidos',
     count ? hit.length / count : null, hit.length + ' / ' + count, records, excluded);
-  components.performance = component('Rendimiento académico', 0.20, 'Media de los promedios parciales por intento / 7',
+  components.performance = component('Rendimiento académico', 0.20 * academicScale, 'Media de los promedios parciales por intento / 7',
     count ? mean / 7 : null, '(' + number(sum) + ' / ' + count + ') / 7', records, excluded);
 
   const dated = records.filter(dateKnown);
@@ -69,26 +73,28 @@ export function calculateExitIndicatorWithAudit(studentRecords = [], criticality
   const last = indices.length ? Math.max(...indices) : null;
   const years = dated.length ? (last - first + 1) / 2 : null;
   const delay = years === null ? null : Math.max(0, years - 5);
-  components.permanence = component('Permanencia', 0.20,
+  components.permanence = component('Permanencia', 0.20 * academicScale,
     'Años = semestres entre el primero y el último, ambos incluidos / 2. Retraso = máx(0, años − 5). Valor = 1 − retraso / 5, limitado a [0, 1].',
     years === null || undated.length ? null : clamp(1 - delay / 5),
     dated.length ? termLabel(first) + ' a ' + termLabel(last) + ' · ' + (last-first+1) + ' semestres · ' + number(years) + ' años · ' + number(delay) + ' de retraso.'
       + (undated.length ? ' Falta ubicar períodos en el intervalo.' : '') : 'Faltan períodos ordinarios.',
     dated, [...excluded, ...undated]);
-  components.repetition = component('Repetición de ramos', 0.10, '1 − Σ(intentos por código − 1) / intentos incluidos',
+  components.repetition = component('Repetición de ramos', 0.10 * academicScale, '1 − Σ(intentos por código − 1) / intentos incluidos',
     count ? clamp(1 - extra / count) : null, '1 − ' + extra + ' / ' + count, records, excluded);
 
   const confirmed = groups.filter(g => Number.isFinite(g.criticidad.puntaje));
   const pending = groups.filter(g => !Number.isFinite(g.criticidad.puntaje));
   const critSum = confirmed.reduce((s,g) => s + g.criticidad.puntaje, 0);
-  components.criticality = component('Criticidad de asignaturas', 0.10, 'Σ(puntajes de ramos únicos) / (5 × ramos únicos). Una mayor criticidad aumenta el puntaje favorable.',
+  components.criticality = criticalityApplies ? component('Criticidad de asignaturas', 0.10, 'Σ(puntajes de ramos únicos) / (5 × ramos únicos). Una mayor criticidad aumenta el puntaje favorable.',
     groups.length && !pending.length ? critSum / (5 * groups.length) : null,
     critSum + ' puntos confirmados · ' + confirmed.length + ' de ' + groups.length + ' ramos · máximo ' + 5*groups.length,
     confirmed.flatMap(g => g.registros), [...excluded, ...pending.flatMap(g => g.registros.map(registro =>
-      ({ registro, motivo: g.criticidad.estado + ' · ' + g.criticidad.fuente })))]);
+      ({ registro, motivo: g.criticidad.estado + ' · ' + g.criticidad.fuente })))]) :
+    component('Criticidad de asignaturas', 0, 'Sin ponderación en la malla ' + plan.id + '.', null,
+      'Los cinco componentes académicos aplicables se ponderan en proporción a sus pesos originales (95/85).', [], []);
   const lastSemester = groups.length ? Math.max(...groups.map(g => Number(g.semestre))) : null;
   const maxSemester = plan.semestres_totales ?? Math.max(0, ...(plan.semestres ?? []).map(s => s.semestre));
-  components.relevance = component('Avance curricular observado', 0.10, 'Mayor semestre curricular con actividad registrada / semestres del plan',
+  components.relevance = component('Avance curricular observado', 0.10 * academicScale, 'Mayor semestre curricular con actividad registrada / semestres del plan',
     lastSemester && maxSemester ? Math.min(lastSemester / maxSemester, 1) : null,
     (lastSemester || '—') + ' / ' + (maxSemester || '—'), records, excluded);
   const residence = typeof demographic?.dentro === 'boolean' ? demographic : {
@@ -105,7 +111,7 @@ export function calculateExitIndicatorWithAudit(studentRecords = [], criticality
   const academic = Object.entries(components).filter(([id]) => id !== 'demographic');
   const subtotalAcademico = academic.reduce((sum,[,c]) => sum + (c.aporte ?? 0), 0);
   const nrcConflict = excluded.some(({registro}) => registro.enMalla && registro.conflictoNrc);
-  const afectadosNrc = nrcConflict ? academic.map(([,c]) => c.label) : [];
+  const afectadosNrc = nrcConflict ? academic.filter(([,c]) => c.weight > 0).map(([,c]) => c.label) : [];
   for (const [,c] of academic) c.alcanceParcial = nrcConflict;
   const { totalScore, subtotal } = reconcileComponents(components, !excluded.length);
   const level = totalScore === null ? 'No comparable' : totalScore >= 80 ? 'Alto' : totalScore >= 60 ? 'Medio' : 'Bajo';
@@ -115,9 +121,13 @@ export function calculateExitIndicatorWithAudit(studentRecords = [], criticality
     coveragePct: totalPlan ? groups.length * 100 / totalPlan : 0, totalPlan };
   const scored = academic.filter(([,c]) => Number.isFinite(c.aporte));
   const academicIndicator = { points:scored.length ? subtotalAcademico : null,
-    maximum:Math.round(scored.reduce((s,[,c]) => s+c.weight*100,0)), attempts:count, gradeSum:sum };
+    maximum:Number(scored.reduce((s,[,c]) => s + c.weight * 100, 0).toFixed(10)), attempts:count, gradeSum:sum };
+  const exitIndicator = {
+    points: academicIndicator.points === null ? null : subtotal,
+    maximum: academicIndicator.points === null ? 0 : academicIndicator.maximum + (residenceValue === null ? 0 : 5)
+  };
   const trajectory = summarizeTrajectory(studentRecords.filter(dateKnown).map(termIndex), studentRecords.length, groups, plan);
-  return { components, totalScore, subtotal, subtotalAcademico, academicIndicator, trajectory, afectadosNrc, level, malla: plan.id, stats, excluded, courseBreakdown: groups,
+  return { components, totalScore, subtotal, subtotalAcademico, academicIndicator, exitIndicator, trajectory, afectadosNrc, level, malla: plan.id, stats, excluded, courseBreakdown: groups,
     audit: { approvalRate: { rate: components.approvalRate.value }, repetition: { value: components.repetition.value } } };
 }
 

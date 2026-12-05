@@ -27,13 +27,16 @@ export function summarizeTrajectory(calendarIndices, recordCount, groups, plan) 
 }
 
 // El mismo párrafo alimenta la pantalla, el portapapeles y el informe exportado.
-export function studentSummary({ academicIndicator, trajectory, stats, malla }) {
-  const { points, maximum, attempts } = academicIndicator;
+export function studentSummary({ academicIndicator, exitIndicator, trajectory, stats, malla, components }) {
+  const { points, maximum } = exitIndicator;
+  const { attempts } = academicIndicator;
   const lines = [];
   if (points === null) {
-    lines.push('En la malla ' + malla + ', el historial disponible aún carece de asignaturas con notas utilizables para calcular el indicador académico de egreso.');
+    lines.push('En la malla ' + malla + ', el historial disponible aún carece de asignaturas con notas utilizables para calcular el indicador de egreso.');
   } else {
-    lines.push('En la malla ' + malla + ', el indicador académico de egreso del estudiante alcanza ' + formatPoints(points) + ' de ' + maximum + ' puntos evaluables.');
+    lines.push('En la malla ' + malla + ', el indicador de egreso del estudiante alcanza ' + formatPoints(points) + ' de ' + formatPoints(maximum) + ' puntos evaluables.');
+    if (components.demographic.aporte === null) lines.push('El puntaje considera solo los componentes académicos disponibles.');
+    else lines.push('El resultado incluye ' + formatPoints(academicIndicator.points) + ' puntos académicos y ' + components.demographic.aporte + ' por residencia de origen.');
     lines.push('El promedio de ' + quantity(attempts,'intento evaluado','intentos evaluados') + ' en ' + quantity(stats.totalCourses,'asignatura','asignaturas') + ' es ' + formatGrade(stats.averageGrade) + ' en la escala de 1 a 7.');
     if (stats.approvedCourses) lines.push('En ' + quantity(stats.approvedCourses,'asignatura','asignaturas') + ' se observa al menos un intento con promedio parcial de 4,0 o superior.');
     else lines.push('Los promedios parciales de los intentos evaluados se sitúan por debajo de 4,0.');

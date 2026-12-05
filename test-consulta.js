@@ -26,10 +26,10 @@ function workbook(table, filename = 'Prueba.xlsx', errorCells = []) {
   XLSX.utils.book_append_sheet(wb, ws, 'Prueba');
   return parseWorkbook(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), filename);
 }
-function consult(rows, id = '2015', catalogs = {}) {
+function consult(rows, id = '2015', catalogs = {}, residence) {
   const records = consolidateGradeRecords(workbook([headers, ...rows]).data);
   return calculateExitIndicatorWithAudit(enrichGradesWithTraza(records, plans[id]),
-    criticalityForPlan(id, historical, catalogs), plans[id]);
+    criticalityForPlan(id, historical, catalogs), plans[id], residence);
 }
 
 test('Los tres catálogos reproducen los conteos, los diez semestres y la fila fuente', () => {
@@ -103,7 +103,7 @@ test('El período especial conserva el código original y queda fuera de la perm
 test('Catálogo de criticidad 2015 y referencia 2025–2026 sin peso provisional', () => {
   const catalogs = { 2025:[{ codigo:'KINE1034', criticidad:'alta', estado:'confirmada', fuente:'Referencia sintética' }] };
   assert.equal(criticalityForPlan('2015',historical,{}).size, 10);
-  assert.equal(consult([row('KINE1034')],'2025',catalogs).components.criticality.aporte,10);
+  assert.equal(consult([row('KINE1034')],'2025',catalogs).components.criticality.weight,0);
   const newer = consult([row('KINE1038')],'2026',catalogs);
   assert.equal(newer.courseBreakdown[0].criticidad.estado,'provisional por equivalencia');
   assert.match(newer.courseBreakdown[0].criticidad.fuente,/fila 30/);
@@ -153,6 +153,9 @@ test('Línea base 9cb817d y conciliación sin normalizar el subtotal a cien', ()
   const fixture = Object.fromEntries(weights.map((w,i) => [i,{ aporte:inputs[i]*w*100 }]));
   assert.ok(Math.abs(reconcileComponents(fixture).totalScore - 57.2) < 1e-10);
   assert.equal(reconcileComponents(fixture,false).totalScore,null);
+  const incomplete = { ...fixture };
+  delete incomplete[2];
+  assert.equal(reconcileComponents(incomplete).totalScore,null);
 });
 function selectResidence(data, id = 'DEMO01', manual) {
   return effectiveResidence(automaticResidence(getStudentRecords(data ?? [],id), data !== null), manual);
@@ -322,7 +325,8 @@ test('El borrador informa avance observado y recomienda revisar la evidencia de 
 test('El borrador conserva criticidad pendiente por plan y un historial sin intentos admisibles', async () => {
   const { buildDraft } = await import('./src/utils/informe.js');
   const missing = buildDraft(consult([row('KINE1011')],'2025'));
-  assert.match(missing.sections[2].lines.join(' '),/KINE1011.*criticidad/i);
+  assert.doesNotMatch(missing.sections[2].lines.join(' '),/criticidad/i);
+  assert.doesNotMatch(missing.recommendations.join(' '),/criticidad/i);
   assert.doesNotMatch(missing.sections[1].lines.join(' '),/KINE1011.*\d\/5/);
   const empty = buildDraft(consult([row('ZZZZ9999')],'2026'));
   assert.match(empty.sections[0].lines.join(' '),/0 de 44/);
@@ -428,4 +432,35 @@ test('Una trayectoria inicial con seis intentos conserva el promedio y el puntaj
   assert.equal(result.trajectory.covered, 0);
   assert.match(studentSummary(result), /42,02 de 85 puntos/);
   assert.equal(buildDraft(result).sections[0].lines[0], studentSummary(result));
+});
+
+test('En 2025 y 2026 la criticidad queda fuera y la residencia vale exactamente cinco puntos', () => {
+  for (const [id, course] of [['2025','KINE1011'],['2026','KINE1014']]) {
+    const calculate = origin => consult([row(course)], id, {}, selectResidence(null,'DEMO01',origin));
+    const academic = calculate(null), inside = calculate(true), outside = calculate(false);
+    assert.equal(academic.components.criticality.weight, 0);
+    assert.equal(academic.components.criticality.aporte, null);
+    const expected = (25 + 16 + 20 + 10 + 1) * 95 / 85;
+    assert.ok(Math.abs(academic.exitIndicator.points - expected) < 1e-10);
+    assert.equal(academic.exitIndicator.maximum, 95);
+    assert.equal(inside.exitIndicator.maximum, 100);
+    assert.equal(outside.exitIndicator.maximum, 100);
+    assert.equal(inside.exitIndicator.points - outside.exitIndicator.points, 5);
+    assert.equal(inside.totalScore, inside.exitIndicator.points);
+    assert.equal(outside.exitIndicator.points, academic.exitIndicator.points);
+    assert.equal(inside.stats.averageGrade, outside.stats.averageGrade);
+  }
+});
+
+test('La residencia actualiza también el resultado parcial y nunca crea un puntaje sin notas', async () => {
+  const { studentSummary } = await import('./src/utils/seguimiento.js');
+  const rows = [row(), row('ZZZZ9999')];
+  const inside = scoreWith(selectResidence(null,'DEMO01',true), rows);
+  const outside = scoreWith(selectResidence(null,'DEMO01',false), rows);
+  assert.deepEqual(inside.exitIndicator, { points: 89, maximum: 100 });
+  assert.deepEqual(outside.exitIndicator, { points: 84, maximum: 100 });
+  assert.match(studentSummary(inside), /89 de 100/);
+  assert.match(studentSummary(outside), /84 de 100/);
+  assert.equal(inside.totalScore, null);
+  assert.equal(scoreWith(selectResidence(null,'DEMO01',true), [row('ZZZZ9999')]).exitIndicator.points, null);
 });

@@ -188,7 +188,7 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
 
             {searchResult?.success && (
                 <div className="demographic-form">
-                    <button onClick={handleCalculate} className="btn btn-primary btn-lg">
+                    <button onClick={handleCalculate} className="btn btn-primary btn-lg calculate-action">
                         Calcular Indicador de Egreso
                     </button>
                 </div>

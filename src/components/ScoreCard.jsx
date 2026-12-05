@@ -7,7 +7,7 @@ export default function ScoreCard({ component, expanded, onClick }) {
   return <button type="button" className="metric-toggle audit-trigger" onClick={onClick}
     aria-expanded={expanded} aria-controls={expanded ? 'detalle-indicador' : undefined}>
     <span>{label}</span>
-    <small>{aporte === null ? 'Pendiente' : formatted(aporte) + ' pts'}</small>
+    <small>{component.weight === 0 ? 'No aplica' : aporte === null ? 'Pendiente' : formatted(aporte) + ' pts'}</small>
     <ChevronDown size={16} aria-hidden="true"/>
   </button>;
 }

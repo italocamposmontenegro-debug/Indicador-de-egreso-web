@@ -1,3 +1,13 @@
+@import '@fontsource/spectral/latin-600.css';
+
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2') format('woff2');
+}
+
 /* ============================================
    UVM Analytics - Design System & Global Styles
    Modern, Premium Academic Dashboard
@@ -42,7 +52,8 @@
   --text-muted: #64748b;
 
   /* Typography */
-  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family: 'Source Sans 3', 'Segoe UI', sans-serif;
+  --font-heading: 'Spectral', Georgia, serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 
   /* Spacing */
@@ -1526,3 +1537,41 @@ body::before {
   html { scroll-behavior: auto; }
   .tab-content { animation: none; }
 }
+
+/* Jerarquía editorial y acciones que intervienen en el puntaje. */
+.app :is(.logo-text h1, .section-title, .subsection-title, .results-heading h2, .report-paragraph h3, .individual-score h3) {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+.individual-score h3, .report-paragraph h3 { font-size: 1.18rem; }
+.report-prose { font-size: 1.08rem; line-height: 1.55; }
+.app { --action-gold: #f1bf71; --action-ink: #352819; --gold-tint: #383026; --gold-text: #ffe2aa; --gold-stroke: #967647; }
+[data-theme="light"] .app { --gold-tint: #fff5e1; --gold-text: #624016; --gold-stroke: #a37a3e; }
+.app :is(input, select, textarea) { font-family: var(--font-family); }
+.score-residence, .btn.calculate-action {
+  background: var(--action-gold); color: var(--action-ink); border: 1px solid #edbb76;
+  font-weight: 750; box-shadow: none;
+}
+.score-residence {
+  align-self: flex-start; margin-top: 1rem; padding: .52rem .85rem; display: inline-flex;
+  align-items: center; gap: .45rem; border-radius: .45rem; font-size: .96rem; line-height: 1.2; text-align: left;
+}
+.score-residence:hover, .btn.calculate-action:hover { color: #2e2418; background: #ffdb9f; }
+.query-plan select, #toggle-residence, .residence-options .btn, #archivo-sociodemografico::file-selector-button {
+  color: var(--gold-text); background: var(--gold-tint); border: 1px solid var(--gold-stroke); font-weight: 700;
+}
+#toggle-residence { border-radius: .7rem .7rem 0 0; }
+#toggle-residence svg, #toggle-residence small { color: inherit; }
+#toggle-residence:hover, .residence-options .btn:hover { border-color: var(--action-gold); }
+.residence-options .btn[aria-pressed="true"] { background: var(--action-gold); color: var(--action-ink); outline: 0; box-shadow: inset 0 0 0 1px var(--action-ink); }
+.residence-options .btn[aria-pressed="true"]::before { content: '✓'; font-weight: 750; }
+#archivo-sociodemografico::file-selector-button { font-family: inherit; border-radius: .3rem; padding: .3rem .65rem; cursor: pointer; }
+.copy-tools button, .export-btn, .btn-primary, .dropzone-link { font-weight: 700; }
+.app .action-prompt .btn-primary, .copy-tools button, .export-actions .export-btn {
+  background: #c2e9e0; color: #123e3a; border: 1px solid #70b5a6; box-shadow: none;
+}
+.app .action-prompt .btn-primary:hover, .copy-tools button:hover, .export-actions .export-btn:hover { background: #a8ddd1; }
+.app .residence-options .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.dropzone .dropzone-link, .input-details:has(#archivo-sociodemografico) > summary { color: var(--gold-text); font-weight: 700; }

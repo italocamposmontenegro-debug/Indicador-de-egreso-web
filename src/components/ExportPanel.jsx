@@ -26,11 +26,12 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
     const [copied, setCopied] = useState(false);
     const [generating, setGenerating] = useState(false);
 
-    const { components, totalScore, academicIndicator } = indicatorResult;
+    const { components, exitIndicator } = indicatorResult;
 
-    const scoreText = totalScore === null ? 'Pendiente de revisión' : formatPoints(totalScore) + ' / 100';
-    const academicText = academicIndicator.points === null ? 'Sin notas evaluables' : formatPoints(academicIndicator.points) + ' de ' + academicIndicator.maximum + ' puntos académicos evaluables';
-    const componentText = value => value == null ? 'Pendiente' : (value * 100).toFixed(2) + '%';
+    const scoreText = exitIndicator.points === null ? 'Sin notas evaluables' : formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum);
+    const scoreHeading = exitIndicator.points === null ? scoreText : scoreText + ' puntos evaluables';
+    const componentText = comp => comp.weight === 0 ? 'No aplica' : comp.value === null ? 'Pendiente' : formatPoints(comp.value * 100) + '%';
+    const contributionText = comp => comp.weight === 0 ? '—' : comp.aporte === null ? 'Pendiente' : formatPoints(comp.aporte) + ' pts';
 
     const generateTextReport = () => {
         let report = `INDICADOR DE EGRESO - BORRADOR DE INFORME CURRICULAR\n`;
@@ -44,10 +45,10 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
         report += `${'-'.repeat(20)}\n`;
 
         Object.values(components).forEach((comp) => {
-            report += `${comp.label}: ${componentText(comp.value)} (peso ${comp.weight * 100}%, aporte ${comp.aporte === null ? "pendiente" : comp.aporte.toFixed(2) + " puntos"})\n`;
+            report += `${comp.label}: ${componentText(comp)} (peso ${formatPoints(comp.weight * 100)}%, aporte ${contributionText(comp)})\n`;
         });
 
-        report += 'Índice complementario con residencia: ' + scoreText + '\n';
+        report += 'Indicador de egreso: ' + scoreText + '\n';
         report += components.demographic.operation + ' · Fuente ' + components.demographic.residencia.fuente + '\n';
         if (indicatorResult.afectadosNrc.length) report += 'Grupos en revisión por NRC. Subtotal académico parcial.\n';
 
@@ -137,10 +138,10 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
             doc.setTextColor(...primaryColor);
             doc.setFontSize(12);
             doc.setFont('helvetica', 'bold');
-            doc.text('INDICADOR ACADÉMICO DE EGRESO', margin, y);
+            doc.text('INDICADOR INDIVIDUAL DE EGRESO', margin, y);
             doc.setFontSize(16);
             doc.setTextColor(15, 92, 90);
-            doc.text(academicText, margin, y + 10);
+            doc.text(scoreHeading, margin, y + 10);
             y += 20;
             doc.setFontSize(10);
             doc.setFont('helvetica', 'normal');
@@ -195,20 +196,22 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
 
                 // Color-coded value
                 const valuePercent = comp.value * 100;
-                if (valuePercent >= 80) {
+                if (comp.value === null) {
+                    doc.setTextColor(...mutedColor);
+                } else if (valuePercent >= 80) {
                     doc.setTextColor(16, 185, 129);
                 } else if (valuePercent >= 60) {
                     doc.setTextColor(245, 158, 11);
                 } else {
                     doc.setTextColor(239, 68, 68);
                 }
-                doc.text(componentText(comp.value), margin + 85, y);
+                doc.text(componentText(comp), margin + 85, y);
 
                 doc.setTextColor(...mutedColor);
-                doc.text(`${(comp.weight * 100).toFixed(0)}%`, margin + 110, y);
+                doc.text(`${formatPoints(comp.weight * 100)}%`, margin + 110, y);
 
                 doc.setTextColor(...textColor);
-                doc.text(comp.aporte === null ? 'Pendiente' : comp.aporte.toFixed(2) + ' pts', margin + 135, y);
+                doc.text(contributionText(comp), margin + 135, y);
 
                 y += 7;
             });
@@ -221,7 +224,7 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
 
             doc.setFont('helvetica', 'bold');
             doc.setTextColor(...textColor);
-            doc.text('ÍNDICE COMPLEMENTARIO CON RESIDENCIA', margin + 2, y);
+            doc.text('INDICADOR DE EGRESO', margin + 2, y);
             doc.setTextColor(...primaryColor);
             doc.text(scoreText, margin + 135, y);
 

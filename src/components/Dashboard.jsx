@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BarChart3, ChevronDown, ListChecks, MapPin, MessagesSquare } from 'lucide-react';
 import ResultsSummary from './ResultsSummary';
+import { formatPoints } from '../utils/seguimiento';
 import { areaNames, territorySource } from '../utils/residencia';
 import ScoreCard from './ScoreCard';
 import RadarChart from './RadarChart';
@@ -32,7 +33,7 @@ function RecordDetail({ record: r, reason }) {
   </details>;
 }
 
-function CourseTable({ groups, plan, showAttempts = false }) {
+function CourseTable({ groups, plan, criticalityApplicable, showAttempts = false }) {
   return <div className="table-container"><table className="students-table">
     <thead><tr>{['Asignatura oficial','Código','Semestre','Intentos incluidos','Criticidad','SCT y requisitos'].map(x => <th key={x}>{x}</th>)}</tr></thead>
     <tbody>{groups.map(g => <tr key={g.codigo}>
@@ -40,20 +41,20 @@ function CourseTable({ groups, plan, showAttempts = false }) {
         <summary>{g.registros.length} {g.registros.length === 1 ? 'intento incluido' : 'intentos incluidos'}</summary>
         {g.registros.map((r,i) => <RecordDetail key={i} record={r}/>)}
       </details> : g.registros.length}</td>
-      <td>{g.criticidad.estado}{g.criticidad.puntaje !== null && ' · ' + g.criticidad.puntaje + '/5'}
-        <small>{g.criticidad.detalle} {g.criticidad.fuente}</small></td>
+      <td>{criticalityApplicable ? <>{g.criticidad.estado}{g.criticidad.puntaje !== null && ' · ' + g.criticidad.puntaje + '/5'}
+        <small>{g.criticidad.detalle} {g.criticidad.fuente}</small></> : 'No aplica'}</td>
       <td>{g.curso?.sct ?? '—'} SCT · {g.curso?.requisito ?? 'Sin requisito informado'}
         <small>{plan.archivo} · {plan.hoja} · fila {g.curso?.fila ?? '—'}</small></td>
     </tr>)}</tbody>
   </table></div>;
 }
 
-function MetricAudit({ item, plan, groups, metric }) {
+function MetricAudit({ item, plan, groups, metric, criticalityApplicable }) {
   return <section id="detalle-indicador" tabIndex={-1} className="audit-content" aria-label={'Auditoría de ' + item.label}>
     <h3>{item.label} · malla {plan.id}</h3>
     <p>{item.description}</p><p><strong>{item.operation}</strong></p>
-    <p>Valor {item.value === null ? 'pendiente' : fmt(item.value)} · Peso nominal {item.weight * 100}% ·
-      Aporte {item.aporte === null ? 'pendiente' : fmt(item.aporte) + ' puntos'}</p>
+    <p>{item.weight === 0 ? 'No aplica · Peso 0%' : <>Valor {item.value === null ? 'pendiente' : fmt(item.value)} · Peso aplicado {formatPoints(item.weight * 100)}% ·
+      Aporte {item.aporte === null ? 'pendiente' : fmt(item.aporte) + ' puntos'}</>}</p>
     {item.alcanceParcial && <p>Cálculo parcial por un conflicto de NRC. La lista de exclusiones identifica las asignaturas afectadas.</p>}
     {metric === 'demographic' && <div>
       <p>Estado {item.residencia.estado} · Fuente {item.residencia.fuente} · {item.residencia.motivo}</p>
@@ -61,8 +62,8 @@ function MetricAudit({ item, plan, groups, metric }) {
       {item.residencia.registros?.map((r,i) => <p key={i}>{r.archivo} · {r.hoja} · fila {r.fila}</p>)}
       <p>{areaNames.join(', ')}. <a href={territorySource} target="_blank" rel="noreferrer">Decreto 85, artículo 1°</a></p>
     </div>}
-    {['criticality','repetition','relevance'].includes(metric) && <CourseTable groups={groups} plan={plan}/>}
-    {metric !== 'demographic' && <>
+    {item.weight > 0 && ['criticality','repetition','relevance'].includes(metric) && <CourseTable groups={groups} plan={plan} criticalityApplicable={criticalityApplicable}/>}
+    {item.weight > 0 && metric !== 'demographic' && <>
     <details className="secondary-details"><summary>Registros incluidos ({item.incluidos.length})</summary>
     {item.incluidos.map((r,i) => <RecordDetail key={i} record={r}/>)}
     </details><details className="secondary-details"><summary>Registros excluidos ({item.excluidos.length})</summary>
@@ -102,13 +103,13 @@ export default function Dashboard({ studentRecords, criticalityData, curriculumD
     <ResultsSummary key={studentRut + result.malla} result={result} onReview={review}/>
     <div className="review-list" aria-label="Detalles de la consulta">
       <DetailSection id="residence" title="Residencia de origen" icon={<MapPin aria-hidden="true" size={19}/>}
-        expanded={section === 'residence'} onToggle={() => toggle('residence')}>
+        meta={residence.dentro === null ? 'Por indicar' : (residence.dentro ? 'Dentro' : 'Fuera') + ' · ' + residence.fuente} expanded={section === 'residence'} onToggle={() => toggle('residence')}>
         <fieldset className="residence-options"><legend>¿La residencia de origen pertenece al Gran Valparaíso?</legend>
           {[[true,'Sí, dentro del Gran Valparaíso'], [false,'No, fuera del Gran Valparaíso'], [null,'Volver al dato del Excel']].map(([v,label]) =>
             <button type="button" className="btn btn-secondary" key={label} aria-pressed={v === null ? residence.fuente !== 'Manual' : residence.fuente === 'Manual' && residence.dentro === v}
               onClick={() => setResidence(v)}>{label}</button>)}
         </fieldset>
-        <p aria-live="polite">{components.demographic.operation} · Fuente {residence.fuente}</p>
+        <p aria-live="polite"><strong>Indicador de egreso · {result.exitIndicator.points === null ? 'Sin notas evaluables' : formatPoints(result.exitIndicator.points) + ' de ' + formatPoints(result.exitIndicator.maximum) + ' puntos'}</strong><br/>{components.demographic.operation} · Fuente {residence.fuente}</p>
         <details className="secondary-details"><summary>Ver datos del archivo</summary>
           <p>{automatic.estado} · {automatic.motivo}</p><p>Ciudad y región de origen · {origin.ciudad || origin.motivo || origin.estado} {origin.region}</p>
         </details>
@@ -117,7 +118,7 @@ export default function Dashboard({ studentRecords, criticalityData, curriculumD
         expanded={section === 'metrics'} onToggle={() => toggle('metrics')}>
         <div className="metric-list">{Object.entries(components).map(([id,c]) => <div key={id}>
           <ScoreCard component={c} expanded={metric===id} onClick={() => setMetric(metric===id ? null : id)}/>
-          {metric === id && <MetricAudit item={c} metric={id} plan={curriculumData} groups={courseBreakdown}/>}
+          {metric === id && <MetricAudit item={c} metric={id} plan={curriculumData} groups={courseBreakdown} criticalityApplicable={components.criticality.weight > 0}/>}
         </div>)}</div>
         <details className="secondary-details"><summary>Ver gráfico de los componentes</summary><RadarChart components={components}/></details>
       </DetailSection>
@@ -127,7 +128,7 @@ export default function Dashboard({ studentRecords, criticalityData, curriculumD
           {result.afectadosNrc.length > 0 && <p>Hay varias secciones para una misma oportunidad. El subtotal usa los intentos admisibles. Indicadores con registros en revisión por NRC · {result.afectadosNrc.join(', ')}.</p>}
           {excluded.map(({registro,motivo},i) => <RecordDetail key={i} record={registro} reason={motivo}/>)}</div>}
         <h4>Asignaturas con notas incluidas ({courseBreakdown.length})</h4>
-        {courseBreakdown.length > 0 && <CourseTable groups={courseBreakdown} plan={curriculumData} showAttempts/>}
+        {courseBreakdown.length > 0 && <CourseTable groups={courseBreakdown} plan={curriculumData} criticalityApplicable={components.criticality.weight > 0} showAttempts/>}
       </DetailSection>
       {totalScore !== null && <DetailSection id="advice" title="Recomendaciones de seguimiento" icon={<MessagesSquare aria-hidden="true" size={19}/>}
         expanded={section === 'advice'} onToggle={() => toggle('advice')}>

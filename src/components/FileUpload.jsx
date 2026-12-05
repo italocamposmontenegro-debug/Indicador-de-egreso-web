@@ -138,7 +138,7 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
                 <ul>
                     <li><strong>Notas parciales.</strong> Carga el consolidado para consultar el historial académico. Un archivo con el mismo nombre reemplaza su carga anterior en esta sesión.</li>
                     <li><strong>Procedencia opcional.</strong> La residencia de origen se consulta en la carga sociodemográfica y puede editarse para cada estudiante.</li>
-                    <li>Las mallas 2015, 2025 y 2026 ya están disponibles. Puedes cargar un JSON de criticidad por plan o una malla adicional con códigos.</li>
+                    <li>Las mallas 2015, 2025 y 2026 ya están disponibles. La malla 2015 incluye el catálogo histórico de criticidad. En 2025 y 2026 este componente queda fuera del puntaje. Puedes cargar un catálogo de referencia o una malla adicional con códigos.</li>
                 </ul>
             </details>
         </div>

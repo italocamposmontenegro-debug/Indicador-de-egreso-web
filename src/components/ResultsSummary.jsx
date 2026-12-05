@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { BookOpen, CalendarDays, Check, ClipboardList, Copy, GraduationCap, Info } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, ClipboardList, Copy, GraduationCap, Info, MapPin } from 'lucide-react';
 import { formatGrade, formatPoints, quantity, studentSummary } from '../utils/seguimiento';
 
 function ReportParagraph({ text }) {
@@ -28,16 +28,20 @@ function ReportParagraph({ text }) {
 
 export default function ResultsSummary({ result, onReview }) {
   const { academicIndicator, trajectory, stats, excluded, components } = result;
-  const { points, maximum, attempts, gradeSum } = academicIndicator;
-  const missing = Object.entries(components).filter(([id, item]) => id !== 'demographic' && item.aporte === null);
+  const { points, maximum } = result.exitIndicator;
+  const { attempts, gradeSum } = academicIndicator;
+  const territory = components.demographic;
+  const missing = Object.entries(components).filter(([id, item]) => id !== 'demographic' && item.weight > 0 && item.aporte === null);
   const paragraph = studentSummary(result);
   return <section className="student-indicator" aria-labelledby="titulo-indicador">
     <div className="indicator-lead">
       <div className="individual-score">
-        <h3 id="titulo-indicador"><GraduationCap size={23} aria-hidden="true"/>Indicador académico de egreso</h3>
+        <h3 id="titulo-indicador"><GraduationCap size={23} aria-hidden="true"/>Indicador de egreso</h3>
         {points === null ? <strong className="score-empty">Sin notas evaluables</strong> :
-          <><div className="score-number"><strong>{formatPoints(points)}</strong><span> de {maximum}</span></div>
-            <p>puntos académicos evaluables</p></>}
+          <><div className="score-number" aria-live="polite" aria-atomic="true"><strong>{formatPoints(points)}</strong><span> de {formatPoints(maximum)}</span></div>
+            <p>{territory.aporte === null ? 'puntos académicos evaluables' : 'puntos evaluables con residencia de origen'}</p></>}
+        <button className="score-residence" type="button" onClick={() => onReview('residence')}><MapPin size={16} aria-hidden="true"/>
+          {territory.aporte === null ? 'Indicar residencia de origen' : 'Cambiar residencia de origen'}</button>
       </div>
       <ReportParagraph key={paragraph} text={paragraph}/>
     </div>
@@ -55,16 +59,16 @@ export default function ResultsSummary({ result, onReview }) {
     {trajectory.overSevenYears && <p className="duration-notice"><Info size={18} aria-hidden="true"/><span><strong>El historial abarca más de siete años.</strong> Dirección puede revisar los períodos de matrícula e interrupción para evaluar la titulación oportuna.</span></p>}
     <details className="indicator-detail">
       <summary>Cómo se calculó el indicador</summary>
-      <p>Se suman los aportes académicos que pueden calcularse con los intentos registrados en la malla seleccionada. El máximo suma los pesos de esos mismos componentes. Las asignaturas aún sin cursar quedan fuera del promedio. La escala académica completa tiene 95 puntos.</p>
+      <p>Se suman los aportes académicos que pueden calcularse con los intentos registrados en la malla seleccionada. El máximo suma los pesos de esos mismos componentes. Las asignaturas aún sin cursar quedan fuera del promedio. La escala académica completa tiene 95 puntos. Cuando se conoce la residencia de origen, se incorporan sus 5 puntos posibles al máximo. Dentro del Gran Valparaíso aporta 5 y fuera aporta 0.</p>
+      {components.criticality.weight === 0 && <p><strong>Criticidad.</strong> {components.criticality.description} {components.criticality.operation}</p>}
       {missing.length > 0 && <p><strong>Componentes académicos pendientes.</strong> {missing.map(([,c]) => c.label).join(', ')}.</p>}
       {excluded.length > 0 && <p><strong>Intentos excluidos.</strong> {quantity(excluded.length,'intento requiere','intentos requieren')} revisión. La auditoría identifica el motivo de cada exclusión.</p>}
       {attempts > 0 && <p><strong>Promedio de notas.</strong> Cada intento aporta una nota parcial consolidada. La suma de esas notas dividida por el número de intentos da {formatPoints(gradeSum)} ÷ {attempts} = {formatGrade(stats.averageGrade)}.</p>}
-      <p><strong>Índice complementario con residencia.</strong> {result.totalScore === null ? 'Pendiente de completar o revisar el desglose.' : formatPoints(result.totalScore) + ' de 100 puntos.'} La residencia de origen aporta hasta 5 puntos a ese índice.</p>
+      {points !== null && <p><strong>Resultado individual.</strong> {formatPoints(academicIndicator.points)} puntos académicos{territory.aporte === null ? ' con la residencia pendiente.' : ' + ' + territory.aporte + ' por residencia de origen (' + territory.residencia.fuente + ').'}</p>}
       <div className="method-actions">
         {attempts > 0 && <button type="button" onClick={() => onReview('metrics','performance')}>Ver notas por intento</button>}
         {missing.some(([id]) => id === 'criticality') && <button type="button" onClick={() => onReview('metrics','criticality')}>Revisar criticidad</button>}
         {excluded.length > 0 && <button type="button" onClick={() => onReview('audit')}>Revisar exclusiones</button>}
-        <button type="button" onClick={() => onReview('residence')}>Revisar residencia de origen</button>
       </div>
     </details>
     <details className="indicator-detail plan-progress">

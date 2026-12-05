@@ -6,7 +6,7 @@ export default function AppHelp() {
     <ol>
       <li><strong>Carga las notas.</strong> En Datos, selecciona el consolidado. El Excel sociodemográfico es opcional.</li>
       <li><strong>Busca al estudiante.</strong> En Consulta, elige la malla, ingresa el RUT y pulsa Buscar. Luego selecciona Calcular indicador de egreso.</li>
-      <li><strong>Revisa el resumen.</strong> En Resultados, abre los datos pendientes o la auditoría. Puedes copiar o descargar el informe.</li>
+      <li><strong>Revisa el resumen.</strong> En Resultados, selecciona la residencia de origen para actualizar el puntaje. Puedes copiar el resumen o descargar el informe.</li>
     </ol>
   </details>;
 }
