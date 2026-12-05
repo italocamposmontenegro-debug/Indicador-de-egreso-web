@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, ChevronDown, ListChecks, MapPin, MessagesSquare } from 'lucide-react';
+import { BarChart3, ChevronDown, ListChecks, MapPin, MessagesSquare, BookOpenCheck } from 'lucide-react';
+import CriticalCourses from './CriticalCourses';
+import { supportsManualCriticality } from '../utils/criticality';
 import ResultsSummary from './ResultsSummary';
 import { formatPoints } from '../utils/seguimiento';
 import { areaNames, territorySource } from '../utils/residencia';
@@ -41,8 +43,9 @@ function CourseTable({ groups, plan, criticalityApplicable, showAttempts = false
         <summary>{g.registros.length} {g.registros.length === 1 ? 'intento incluido' : 'intentos incluidos'}</summary>
         {g.registros.map((r,i) => <RecordDetail key={i} record={r}/>)}
       </details> : g.registros.length}</td>
-      <td>{criticalityApplicable ? <>{g.criticidad.estado}{g.criticidad.puntaje !== null && ' · ' + g.criticidad.puntaje + '/5'}
-        <small>{g.criticidad.detalle} {g.criticidad.fuente}</small></> : 'No aplica'}</td>
+      <td>{supportsManualCriticality(plan.id) && !g.criticidad.manual ? 'Sin selección manual' :
+        criticalityApplicable ? <>{g.criticidad.estado}{g.criticidad.puntaje !== null && ' · ' + g.criticidad.puntaje + '/5'}
+          <small>{g.criticidad.detalle} {g.criticidad.fuente}</small></> : 'No aplica'}</td>
       <td>{g.curso?.sct ?? '—'} SCT · {g.curso?.requisito ?? 'Sin requisito informado'}
         <small>{plan.archivo} · {plan.hoja} · fila {g.curso?.fila ?? '—'}</small></td>
     </tr>)}</tbody>
@@ -83,7 +86,8 @@ function DetailSection({ id, title, icon, meta, expanded, onToggle, children }) 
   </section>;
 }
 
-export default function Dashboard({ studentRecords, criticalityData, curriculumData, residence, automatic, setResidence, studentRut, origin }) {
+export default function Dashboard({ studentRecords, criticalityData, onCriticalityChange, curriculumData, residence, automatic, setResidence, studentRut, origin }) {
+  const manualCriticality = supportsManualCriticality(curriculumData.id);
   const [section, setSection] = useState(null);
   const [metric, setMetric] = useState(null);
   const result = useMemo(() => calculateExitIndicatorWithAudit(enrichGradesWithTraza(studentRecords, curriculumData),
@@ -114,6 +118,12 @@ export default function Dashboard({ studentRecords, criticalityData, curriculumD
           <p>{automatic.estado} · {automatic.motivo}</p><p>Ciudad y región de origen · {origin.ciudad || origin.motivo || origin.estado} {origin.region}</p>
         </details>
       </DetailSection>
+      {(manualCriticality || result.malla === '2015') && <DetailSection id="critical-courses" title="Asignaturas críticas" icon={<BookOpenCheck aria-hidden="true" size={19}/>}
+        meta={manualCriticality ? 'Selección manual' : 'Catálogo incluido'}
+        expanded={section === 'critical-courses'} onToggle={() => toggle('critical-courses')}>
+        <CriticalCourses key={result.malla} plan={curriculumData} index={criticalityData} groups={courseBreakdown}
+          metric={components.criticality} onChange={onCriticalityChange}/>
+      </DetailSection>}
       <DetailSection id="metrics" title="Desglose de indicadores" icon={<BarChart3 aria-hidden="true" size={19}/>}
         expanded={section === 'metrics'} onToggle={() => toggle('metrics')}>
         <div className="metric-list">{Object.entries(components).map(([id,c]) => <div key={id}>

@@ -1575,3 +1575,33 @@ body::before {
 .app .residence-options .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
 .dropzone .dropzone-link, .input-details:has(#archivo-sociodemografico) > summary { color: var(--gold-text); font-weight: 700; }
+
+/* Violeta para la configuración de criticidad. */
+.app { --critical-fill: #c8b0f0; --critical-ink: #2c1c44; --critical-bg: #2f2642; --critical-text: #e4d6ff; --critical-border: #8f78b3; }
+[data-theme="light"] .app { --critical-bg: #f5eeff; --critical-text: #513474; --critical-border: #9274b7; }
+#toggle-critical-courses, .critical-courses .critical-secondary, .critical-form select {
+  background: var(--critical-bg); color: var(--critical-text); border: 1px solid var(--critical-border); font-weight: 700;
+}
+#toggle-critical-courses svg, #toggle-critical-courses small { color: inherit; }
+#toggle-critical-courses:hover, .critical-courses .critical-secondary:hover { border-color: var(--critical-fill); }
+.critical-courses .critical-action {
+  background: var(--critical-fill); color: var(--critical-ink); border: 1px solid var(--critical-fill); font-weight: 750;
+}
+.critical-courses .critical-action:hover:enabled { background: #ddcafa; }
+.critical-courses .critical-action:disabled { opacity: .55; cursor: default; }
+.critical-courses { padding-top: .8rem; }
+.critical-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .45fr) auto; align-items: end; gap: .7rem; margin-top: .85rem; }
+.critical-form label { display: block; font-weight: 650; margin-bottom: .2rem; }
+.critical-form select { width: 100%; border-radius: .45rem; min-height: 2.55rem; padding: .35rem; }
+.critical-status:empty { display: none; }
+.critical-status, .critical-score { margin-top: .65rem; }
+.critical-list { list-style: none; margin-top: .7rem; }
+.critical-list li { border-top: 1px solid var(--border-color); padding: .6rem 0; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .85rem; }
+.critical-list li > div:first-child { flex: 1 1 15rem; min-width: 0; }
+.critical-list small { display: block; color: var(--text-secondary); }
+.critical-row-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.critical-row-actions .btn { padding: .32rem .55rem; }
+@media (max-width: 760px) {
+  .critical-form { grid-template-columns: minmax(0, 1fr); }
+  .critical-form .btn { justify-self: start; }
+}

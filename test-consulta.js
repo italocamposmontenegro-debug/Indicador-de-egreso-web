@@ -26,10 +26,10 @@ function workbook(table, filename = 'Prueba.xlsx', errorCells = []) {
   XLSX.utils.book_append_sheet(wb, ws, 'Prueba');
   return parseWorkbook(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), filename);
 }
-function consult(rows, id = '2015', catalogs = {}, residence) {
+function consult(rows, id = '2015', catalogs = {}, residence, manual = {}) {
   const records = consolidateGradeRecords(workbook([headers, ...rows]).data);
   return calculateExitIndicatorWithAudit(enrichGradesWithTraza(records, plans[id]),
-    criticalityForPlan(id, historical, catalogs), plans[id], residence);
+    criticalityForPlan(id, historical, catalogs, manual), plans[id], residence);
 }
 
 test('Los tres catálogos reproducen los conteos, los diez semestres y la fila fuente', () => {
@@ -463,4 +463,37 @@ test('La residencia actualiza también el resultado parcial y nunca crea un punt
   assert.match(studentSummary(outside), /84 de 100/);
   assert.equal(inside.totalScore, null);
   assert.equal(scoreWith(selectResidence(null,'DEMO01',true), [row('ZZZZ9999')]).exitIndicator.points, null);
+});
+
+test('La selección de criticidad por malla pondera los ramos elegidos con notas y cuenta cada código una vez', () => {
+  const manual = {
+    2025: { KINE1011: 4, FG1: 2 },
+    2026: { KINE1014: 5 }
+  };
+  const rows = [row('KINE1011'), row('KINE1011', { PERIODO: 202310, OPORTUNIDAD: 2 }),
+    row('FG1'), row('KINE1034')];
+  const residence = selectResidence(null,'DEMO01',true);
+  const selected = consult(rows, '2025', {}, residence, manual);
+  const unaffected = consult(rows, '2025', {}, residence);
+  assert.equal(selected.components.criticality.weight, 0.1);
+  assert.equal(selected.components.criticality.aporte, 6);
+  assert.deepEqual(selected.components.criticality.incluidos.map(r => r.codigoMalla), ['KINE1011','KINE1011','FG1']);
+  assert.equal(selected.components.criticality.excluidos.length, 1);
+  assert.equal(selected.exitIndicator.maximum, 100);
+  assert.equal(selected.components.demographic.aporte, 5);
+  assert.deepEqual(selected.stats, unaffected.stats);
+  assert.equal(consult([row('KINE1034')], '2025', {}, residence, manual).components.criticality.weight, 0);
+  assert.equal(consult([row('KINE1014')], '2026', {}, residence, manual).components.criticality.aporte, 10);
+  assert.equal(consult([row('FG1')], '2026', {}, residence, manual).components.criticality.weight, 0);
+});
+
+test('La selección manual no cambia el catálogo de 2015 y el informe distingue las asignaturas elegidas', async () => {
+  const { buildDraft } = await import('./src/utils/informe.js');
+  const history = [row('KINE1032'), row('FG1')];
+  const manual = { 2015: { FG1: 5 }, 2025: { KINE1011: 3 } };
+  assert.equal(consult(history, '2015', {}, undefined, manual).components.criticality.aporte, null);
+  const result = consult([row('KINE1011'), row('FG1')], '2025', {}, undefined, manual);
+  const draft = buildDraft(result);
+  assert.match(draft.sections[1].lines.join(' '), /KINE1011.*3\/5.*Selección manual/);
+  assert.doesNotMatch(draft.sections[2].lines.join(' '), /FG1.*criticidad/i);
 });

@@ -61,6 +61,7 @@ export default function ResultsSummary({ result, onReview }) {
       <summary>Cómo se calculó el indicador</summary>
       <p>Se suman los aportes académicos que pueden calcularse con los intentos registrados en la malla seleccionada. El máximo suma los pesos de esos mismos componentes. Las asignaturas aún sin cursar quedan fuera del promedio. La escala académica completa tiene 95 puntos. Cuando se conoce la residencia de origen, se incorporan sus 5 puntos posibles al máximo. Dentro del Gran Valparaíso aporta 5 y fuera aporta 0.</p>
       {components.criticality.weight === 0 && <p><strong>Criticidad.</strong> {components.criticality.description} {components.criticality.operation}</p>}
+      {components.criticality.weight > 0 && ['2025','2026'].includes(result.malla) && <p><strong>Criticidad.</strong> Aporta hasta 10 de los 95 puntos académicos según los niveles registrados en Asignaturas críticas.</p>}
       {missing.length > 0 && <p><strong>Componentes académicos pendientes.</strong> {missing.map(([,c]) => c.label).join(', ')}.</p>}
       {excluded.length > 0 && <p><strong>Intentos excluidos.</strong> {quantity(excluded.length,'intento requiere','intentos requieren')} revisión. La auditoría identifica el motivo de cada exclusión.</p>}
       {attempts > 0 && <p><strong>Promedio de notas.</strong> Cada intento aporta una nota parcial consolidada. La suma de esas notas dividida por el número de intentos da {formatPoints(gradeSum)} ÷ {attempts} = {formatGrade(stats.averageGrade)}.</p>}

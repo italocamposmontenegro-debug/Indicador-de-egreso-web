@@ -1,3 +1,4 @@
+import { supportsManualCriticality } from './criticality.js';
 import { studentSummary } from './seguimiento.js';
 
 const grade = n => n.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -25,9 +26,10 @@ export function buildDraft(result) {
     else if (!r.conflictoNrc) recommendations.push('Revisar las filas de origen de ' + attempt + '. Motivo: ' + motivo);
     if (criticidad && !courses.has(r.codigoMalla)) courses.set(r.codigoMalla, { label: courseName(r), criticality: criticidad, included: false });
   }
+  const manual = supportsManualCriticality(malla);
   const critical = components.criticality.weight === 0 ? [components.criticality.description] : [];
-  const ranked = components.criticality.weight > 0 ? [...courses.values()].sort((a,b) =>
-    (b.criticality.puntaje ?? 0) - (a.criticality.puntaje ?? 0)) : [];
+  const ranked = [...courses.values()].filter(c => !manual || c.criticality.manual).sort((a,b) =>
+    (b.criticality.puntaje ?? 0) - (a.criticality.puntaje ?? 0));
   for (const c of ranked) {
     const crit = c.criticality;
     if (Number.isFinite(crit.puntaje)) {
@@ -58,7 +60,7 @@ export function buildDraft(result) {
   }
   return { sections: [
     { title: 'Resumen para el informe', lines: advance },
-    { title: 'Criticidad confirmada de las asignaturas observadas', lines: critical.length ? critical : ['Sin asignaturas observadas con criticidad confirmada para esta malla.'] },
+    { title: manual ? 'Criticidad seleccionada para las asignaturas observadas' : 'Criticidad confirmada de las asignaturas observadas', lines: critical.length ? critical : ['Sin asignaturas observadas con criticidad confirmada para esta malla.'] },
     { title: 'Datos pendientes', lines: pending.length ? pending : ['Todos los componentes del indicador cuentan con datos para esta consulta.'] }
   ], recommendations };
 }

@@ -5,7 +5,7 @@ import StudentSearch from './components/StudentSearch';
 import Dashboard from './components/Dashboard';
 import AppHelp from './components/AppHelp';
 import { consolidateGradeRecords, getOrigin, getStudentRecords } from './utils/parsers';
-import { criticalityForPlan } from './utils/criticality';
+import { criticalityForPlan, supportsManualCriticality } from './utils/criticality';
 import plans from './data/planes.json';
 import { automaticResidence, effectiveResidence } from './utils/residencia';
 import historical from '../public/criticidad_kine_default.json';
@@ -16,12 +16,13 @@ function App() {
   const [loadedFiles, setLoadedFiles] = useState({});
   const [gradeFiles, setGradeFiles] = useState({});
   const [catalogs, setCatalogs] = useState({});
+  const [manualCriticality, setManualCriticality] = useState({});
   const [customPlan, setCustomPlan] = useState(null);
   const [planId, setPlanId] = useState('2015');
   const [origins, setOrigins] = useState(null);
   const gradesData = useMemo(() => consolidateGradeRecords(Object.values(gradeFiles).flat()), [gradeFiles]);
   const curriculumData = planId === 'personalizada' ? customPlan : plans[planId];
-  const criticalityData = useMemo(() => criticalityForPlan(planId, historical, catalogs), [planId, catalogs]);
+  const criticalityData = useMemo(() => criticalityForPlan(planId, historical, catalogs, manualCriticality), [planId, catalogs, manualCriticality]);
   const [manualResidence, setManualResidence] = useState(new Map());
   const [studentRut, setStudentRut] = useState('');
   const automatic = automaticResidence(getStudentRecords(origins ?? [], studentRut), origins !== null);
@@ -79,11 +80,22 @@ function App() {
     });
   };
 
+  const changeCriticality = (code, points) => {
+    if (!supportsManualCriticality(planId)) return;
+    setManualCriticality(previous => {
+      const courses = { ...previous[planId] };
+      if (points === null) delete courses[code];
+      else courses[code] = points;
+      return { ...previous, [planId]: courses };
+    });
+  };
+
   const handleReset = () => {
     setLoadedFiles({});
     setGradeFiles({});
     setOrigins(null);
     setCatalogs({});
+    setManualCriticality({});
     setCustomPlan(null);
     setPlanId('2015');
     setManualResidence(new Map());
@@ -192,6 +204,7 @@ function App() {
                 studentRecords={getStudentRecords(gradesData, studentRut)}
                 origin={getOrigin(origins, studentRut)}
                 criticalityData={criticalityData}
+                onCriticalityChange={changeCriticality}
                 curriculumData={curriculumData}
                 residence={residence}
                 automatic={automatic}

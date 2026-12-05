@@ -1,6 +1,8 @@
 import { normalizeCourseName } from './mallaIndex.js';
 
 const categories = { MUYBAJA: 1, BAJA: 2, MEDIA: 3, MEDIAALTA: 4, ALTA: 5, MUYALTA: 5 };
+export const criticalityLevels = ['Muy baja', 'Baja', 'Media', 'Media alta', 'Alta'];
+export const supportsManualCriticality = id => ['2025', '2026'].includes(String(id));
 export const missingCriticality = { estado: 'sin dato', puntaje: null, fuente: 'Sin entrada confirmada para este código y plan.' };
 
 // Asociación revisada de la tabla histórica (incluidos sus nombres truncados) con los códigos 2015.
@@ -54,7 +56,7 @@ const equivalencias2026 = [
   ['KINE1034','KINE1038',30], ['KINE1036','KINE1039',31]
 ];
 
-export function criticalityForPlan(id, historical, catalogs) {
+export function criticalityForPlan(id, historical, catalogs, manual = {}) {
   const historicalIndex = criticalityIndex(historical, true);
   const result = id === '2015' ? historicalIndex : new Map();
   if (id === '2026' && catalogs['2025']) {
@@ -66,5 +68,14 @@ export function criticalityForPlan(id, historical, catalogs) {
     }
   }
   for (const [code,entry] of criticalityIndex(catalogs[id])) result.set(code,entry);
+  if (supportsManualCriticality(id)) {
+    for (const [code, points] of Object.entries(manual[id] ?? {})) {
+      if (!Number.isInteger(points) || !criticalityLevels[points - 1]) continue;
+      result.set(code, {
+        estado: 'selección manual', puntaje: points, fuente: 'Selección manual · malla ' + id,
+        detalle: criticalityLevels[points - 1], manual: true
+      });
+    }
+  }
   return result;
 }
