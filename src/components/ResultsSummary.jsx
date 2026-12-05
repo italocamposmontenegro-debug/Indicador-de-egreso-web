@@ -31,7 +31,7 @@ export default function ResultsSummary({ result, onReview }) {
   const { points, maximum } = result.exitIndicator;
   const { attempts, gradeSum } = academicIndicator;
   const territory = components.demographic;
-  const missing = Object.entries(components).filter(([id, item]) => id !== 'demographic' && item.weight > 0 && item.aporte === null);
+  const missing = Object.entries(components).filter(([id, item]) => id !== 'demographic' && item.weight > 0 && item.aporte === null && !item.withoutEvidence);
   const paragraph = studentSummary(result);
   return <section className="student-indicator" aria-labelledby="titulo-indicador">
     <div className="indicator-lead">
@@ -60,6 +60,7 @@ export default function ResultsSummary({ result, onReview }) {
     <details className="indicator-detail">
       <summary>Cómo se calculó el indicador</summary>
       <p>Se suman los aportes académicos que pueden calcularse con los intentos registrados en la malla seleccionada. El máximo suma los pesos de esos mismos componentes. Las asignaturas aún sin cursar quedan fuera del promedio. La escala académica completa tiene 95 puntos. Cuando se conoce la residencia de origen, se incorporan sus 5 puntos posibles al máximo. Dentro del Gran Valparaíso aporta 5 y fuera aporta 0.</p>
+      {components.criticality.withoutEvidence && <p><strong>Criticidad.</strong> El estudiante aún no tiene notas evaluables en ramos del catálogo de 2015. Esos 10 puntos quedan fuera del máximo evaluable.</p>}
       {components.criticality.weight === 0 && <p><strong>Criticidad.</strong> {components.criticality.description} {components.criticality.operation}</p>}
       {components.criticality.weight > 0 && ['2025','2026'].includes(result.malla) && <p><strong>Criticidad.</strong> Aporta hasta 10 de los 95 puntos académicos según los niveles registrados en Asignaturas críticas.</p>}
       {missing.length > 0 && <p><strong>Componentes académicos pendientes.</strong> {missing.map(([,c]) => c.label).join(', ')}.</p>}

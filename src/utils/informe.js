@@ -27,8 +27,13 @@ export function buildDraft(result) {
     if (criticidad && !courses.has(r.codigoMalla)) courses.set(r.codigoMalla, { label: courseName(r), criticality: criticidad, included: false });
   }
   const manual = supportsManualCriticality(malla);
+  const historical = malla === '2015';
   const critical = components.criticality.weight === 0 ? [components.criticality.description] : [];
-  const ranked = [...courses.values()].filter(c => !manual || c.criticality.manual).sort((a,b) =>
+  if (components.criticality.withoutEvidence) critical.push('Sin notas evaluables en asignaturas del catálogo 2015. Los 10 puntos de criticidad quedan fuera del máximo evaluable.');
+  const ranked = [...courses.values()].filter(c => {
+    if (manual) return c.criticality.manual;
+    return !historical || Number.isFinite(c.criticality.puntaje);
+  }).sort((a,b) =>
     (b.criticality.puntaje ?? 0) - (a.criticality.puntaje ?? 0));
   for (const c of ranked) {
     const crit = c.criticality;
@@ -51,7 +56,7 @@ export function buildDraft(result) {
     pending.push('Residencia de origen pendiente. ' + residence.motivo);
     recommendations.push('Confirmar la comuna de residencia de origen para completar el componente territorial.');
   }
-  const incomplete = Object.values(components).filter(c => c.weight > 0 && c.aporte === null);
+  const incomplete = Object.values(components).filter(c => c.weight > 0 && c.aporte === null && !c.withoutEvidence);
   if (incomplete.length) pending.push('Componentes pendientes: ' + incomplete.map(c => c.label).join(', ') + '.');
   if (!recommendations.length && components.performance.incluidos.length) {
     const recorded = components.performance.incluidos;
@@ -61,6 +66,6 @@ export function buildDraft(result) {
   return { sections: [
     { title: 'Resumen para el informe', lines: advance },
     { title: manual ? 'Criticidad seleccionada para las asignaturas observadas' : 'Criticidad confirmada de las asignaturas observadas', lines: critical.length ? critical : ['Sin asignaturas observadas con criticidad confirmada para esta malla.'] },
-    { title: 'Datos pendientes', lines: pending.length ? pending : ['Todos los componentes del indicador cuentan con datos para esta consulta.'] }
+    { title: 'Datos pendientes', lines: pending.length ? pending : ['Sin datos pendientes de revisión para esta consulta.'] }
   ], recommendations };
 }

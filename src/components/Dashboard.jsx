@@ -56,7 +56,7 @@ function MetricAudit({ item, plan, groups, metric, criticalityApplicable }) {
   return <section id="detalle-indicador" tabIndex={-1} className="audit-content" aria-label={'Auditoría de ' + item.label}>
     <h3>{item.label} · malla {plan.id}</h3>
     <p>{item.description}</p><p><strong>{item.operation}</strong></p>
-    <p>{item.weight === 0 ? 'No aplica · Peso 0%' : <>Valor {item.value === null ? 'pendiente' : fmt(item.value)} · Peso aplicado {formatPoints(item.weight * 100)}% ·
+    <p>{item.weight === 0 ? 'No aplica · Peso 0%' : item.withoutEvidence ? 'Sin ramos del catálogo con notas evaluables. Aporte sin calcular.' : <>Valor {item.value === null ? 'pendiente' : fmt(item.value)} · Peso aplicado {formatPoints(item.weight * 100)}% ·
       Aporte {item.aporte === null ? 'pendiente' : fmt(item.aporte) + ' puntos'}</>}</p>
     {item.alcanceParcial && <p>Cálculo parcial por un conflicto de NRC. La lista de exclusiones identifica las asignaturas afectadas.</p>}
     {metric === 'demographic' && <div>

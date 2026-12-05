@@ -16,6 +16,7 @@ export default function CriticalCourses({ plan, index, groups, metric, onChange 
     return Number.isFinite(entry?.puntaje) && (!manual || entry.manual);
   });
   const editing = index.get(code)?.manual === true;
+  const withoutLevel = manual ? [] : groups.filter(group => !Number.isFinite(group.criticidad.puntaje));
 
   const choose = next => {
     setCode(next);
@@ -42,7 +43,7 @@ export default function CriticalCourses({ plan, index, groups, metric, onChange 
   return <div className="critical-courses">
     <p>{manual
       ? 'Selecciona una asignatura de esta malla y el nivel que defina Dirección. La selección se aplica a las consultas de esta malla durante la sesión.'
-      : 'El catálogo predeterminado de la malla 2015 ya está incorporado al indicador. Cuando un ramo con notas utilizables carece de criticidad catalogada, el componente queda pendiente.'}</p>
+      : 'El catálogo predeterminado de la malla 2015 ya está incorporado al indicador. El aporte se calcula con los ramos del catálogo que tienen notas evaluables para este estudiante.'}</p>
     {manual && <form className="critical-form" onSubmit={save}>
       <div><label htmlFor="critical-course">Asignatura</label>
         <select id="critical-course" ref={courseSelect} value={code} onChange={event => choose(event.target.value)} required>
@@ -65,12 +66,20 @@ export default function CriticalCourses({ plan, index, groups, metric, onChange 
     </form>}
     {manual && <p className="critical-status" role="status">{status}</p>}
     <p className="critical-score"><strong>Aporte de criticidad</strong> · {metric.weight === 0 ? 'Sin ponderación en esta consulta' :
-      metric.aporte === null ? 'Pendiente' : formatPoints(metric.aporte) + ' de 10 puntos'}</p>
+      metric.withoutEvidence ? 'Sin ramos catalogados con notas evaluables' : formatPoints(metric.aporte) + ' de 10 puntos'}</p>
+    {manual && metric.weight === 0 && <p>{listed.length
+      ? 'Las asignaturas seleccionadas aún no tienen notas evaluables para este estudiante.'
+      : 'Selecciona una asignatura con notas evaluables para incorporar su nivel.'}</p>}
+    {withoutLevel.length > 0 && <details className="secondary-details critical-audit">
+      <summary>Asignaturas con notas fuera del cálculo de criticidad ({withoutLevel.length})</summary>
+      <ul>{withoutLevel.map(group => <li key={group.codigo}>{group.codigo} · {group.asignatura}</li>)}</ul>
+    </details>}
     {listed.length ? <ul className="critical-list">{listed.map(course => {
       const entry = index.get(course.codigo);
       return <li key={course.codigo}>
         <div><strong>{course.nombre}</strong><small>{course.codigo} · {entry.puntaje}/5 · {entry.fuente}</small></div>
-        {manual && <><small>{observed.has(course.codigo) ? 'Con notas evaluables' : 'Sin notas evaluables'}</small>
+        <small>{observed.has(course.codigo) ? 'Con notas evaluables' : 'Sin notas evaluables'}</small>
+        {manual && <>
           <div className="critical-row-actions">
             <button className="btn critical-secondary" type="button" aria-label={'Editar ' + course.codigo} onClick={() => { choose(course.codigo); courseSelect.current?.focus(); }}><Pencil size={15} aria-hidden="true"/>Editar</button>
             <button className="btn critical-secondary" type="button" aria-label={'Quitar ' + course.codigo} onClick={() => remove(course)}><X size={15} aria-hidden="true"/>Quitar</button>

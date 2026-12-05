@@ -1605,3 +1605,5 @@ body::before {
   .critical-form { grid-template-columns: minmax(0, 1fr); }
   .critical-form .btn { justify-self: start; }
 }
+
+.critical-audit ul { padding-inline-start: 1.35rem; margin-block: .35rem .75rem; }

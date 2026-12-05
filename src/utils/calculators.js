@@ -52,6 +52,7 @@ export function calculateExitIndicatorWithAudit(studentRecords = [], criticality
   }
   const groups = groupCourses(records, index);
   const manualCriticality = supportsManualCriticality(plan.id);
+  const historicalCatalog = String(plan.id) === '2015';
   const selectedCourses = manualCriticality ? groups.filter(g => g.criticidad.manual) : [];
   const criticalityApplies = !manualCriticality || selectedCourses.length > 0;
   // Los cinco pesos académicos restantes conservan sus proporciones. Residencia siempre vale 5.
@@ -87,18 +88,22 @@ export function calculateExitIndicatorWithAudit(studentRecords = [], criticality
   const confirmed = manualCriticality ? selectedCourses : groups.filter(g => Number.isFinite(g.criticidad.puntaje));
   const pending = manualCriticality ? groups.filter(g => !g.criticidad.manual) : groups.filter(g => !Number.isFinite(g.criticidad.puntaje));
   const critSum = confirmed.reduce((s,g) => s + g.criticidad.puntaje, 0);
-  const critMax = 5 * (manualCriticality ? selectedCourses.length : groups.length);
+  const cataloguedOnly = manualCriticality || historicalCatalog;
+  const critMax = 5 * (cataloguedOnly ? confirmed.length : groups.length);
   const critDescription = manualCriticality
     ? 'Suma de niveles de las asignaturas seleccionadas con notas evaluables ÷ (5 × número de esas asignaturas). Cada código se cuenta una vez.'
-    : 'Σ(puntajes de ramos únicos) / (5 × ramos únicos). Una mayor criticidad aumenta el puntaje favorable.';
+    : historicalCatalog
+      ? 'Suma de niveles de las asignaturas catalogadas con notas evaluables ÷ (5 × número de esas asignaturas). Cada código se cuenta una vez.'
+      : 'Σ(puntajes de ramos únicos) / (5 × ramos únicos). Una mayor criticidad aumenta el puntaje favorable.';
   components.criticality = criticalityApplies ? component('Criticidad de asignaturas', 0.10, critDescription,
-    critMax && (manualCriticality || !pending.length) ? critSum / critMax : null,
+    critMax && (cataloguedOnly || !pending.length) ? critSum / critMax : null,
     critSum + ' puntos registrados · ' + confirmed.length + ' de ' + groups.length + ' ramos evaluables · máximo ' + critMax,
     confirmed.flatMap(g => g.registros), [...excluded, ...pending.flatMap(g => g.registros.map(registro => ({
-      registro, motivo: manualCriticality ? 'Asignatura sin selección manual para esta malla.' : g.criticidad.estado + ' · ' + g.criticidad.fuente
+      registro, motivo: manualCriticality ? 'Asignatura sin selección manual para esta malla.' : g.criticidad.fuente
     })))]) :
     component('Criticidad de asignaturas', 0, 'Sin asignaturas seleccionadas con notas evaluables en esta consulta.', null,
       'Los cinco componentes académicos aplicables se ponderan en proporción a sus pesos originales (95/85).', [], []);
+  components.criticality.withoutEvidence = historicalCatalog && confirmed.length === 0;
   const lastSemester = groups.length ? Math.max(...groups.map(g => Number(g.semestre))) : null;
   const maxSemester = plan.semestres_totales ?? Math.max(0, ...(plan.semestres ?? []).map(s => s.semestre));
   components.relevance = component('Avance curricular observado', 0.10 * academicScale, 'Mayor semestre curricular con actividad registrada / semestres del plan',

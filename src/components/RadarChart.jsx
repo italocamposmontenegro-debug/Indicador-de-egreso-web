@@ -102,7 +102,7 @@ export default function RadarChart({ components }) {
                     className="radar-value"
                     dominantBaseline="middle"
                 >
-                    {value === null ? 'Pendiente' : (value * 100).toFixed(0) + '%'}
+                    {components[key].withoutEvidence ? 'Sin evidencia' : value === null ? 'Pendiente' : (value * 100).toFixed(0) + '%'}
                 </text>
             </g>
         );

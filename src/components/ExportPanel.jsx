@@ -30,8 +30,8 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
 
     const scoreText = exitIndicator.points === null ? 'Sin notas evaluables' : formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum);
     const scoreHeading = exitIndicator.points === null ? scoreText : scoreText + ' puntos evaluables';
-    const componentText = comp => comp.weight === 0 ? 'No aplica' : comp.value === null ? 'Pendiente' : formatPoints(comp.value * 100) + '%';
-    const contributionText = comp => comp.weight === 0 ? '—' : comp.aporte === null ? 'Pendiente' : formatPoints(comp.aporte) + ' pts';
+    const componentText = comp => comp.weight === 0 ? 'No aplica' : comp.withoutEvidence ? 'Sin evidencia' : comp.value === null ? 'Pendiente' : formatPoints(comp.value * 100) + '%';
+    const contributionText = comp => comp.weight === 0 || comp.withoutEvidence ? '—' : comp.aporte === null ? 'Pendiente' : formatPoints(comp.aporte) + ' pts';
 
     const generateTextReport = () => {
         let report = `INDICADOR DE EGRESO - BORRADOR DE INFORME CURRICULAR\n`;

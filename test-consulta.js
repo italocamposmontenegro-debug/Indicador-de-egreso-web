@@ -426,11 +426,11 @@ test('Una trayectoria inicial con seis intentos conserva el promedio y el puntaj
   const result = consult([...rows, row('ZZZZ9999', { PERIODO: 202420 })]);
   assert.equal(result.stats.averageGrade, '2.63');
   assert.equal(result.stats.approvedCourses, 1);
-  assert.equal(result.academicIndicator.points.toFixed(2), '42.02');
-  assert.equal(result.academicIndicator.maximum, 85);
+  assert.equal(result.academicIndicator.points.toFixed(2), '52.02');
+  assert.equal(result.academicIndicator.maximum, 95);
   assert.equal(result.trajectory.elapsed, 2);
   assert.equal(result.trajectory.covered, 0);
-  assert.match(studentSummary(result), /42,02 de 85 puntos/);
+  assert.match(studentSummary(result), /52,02 de 95 puntos/);
   assert.equal(buildDraft(result).sections[0].lines[0], studentSummary(result));
 });
 
@@ -491,9 +491,24 @@ test('La selección manual no cambia el catálogo de 2015 y el informe distingue
   const { buildDraft } = await import('./src/utils/informe.js');
   const history = [row('KINE1032'), row('FG1')];
   const manual = { 2015: { FG1: 5 }, 2025: { KINE1011: 3 } };
-  assert.equal(consult(history, '2015', {}, undefined, manual).components.criticality.aporte, null);
+  assert.equal(consult(history, '2015', {}, undefined, manual).components.criticality.aporte, 10);
   const result = consult([row('KINE1011'), row('FG1')], '2025', {}, undefined, manual);
   const draft = buildDraft(result);
   assert.match(draft.sections[1].lines.join(' '), /KINE1011.*3\/5.*Selección manual/);
   assert.doesNotMatch(draft.sections[2].lines.join(' '), /FG1.*criticidad/i);
+});
+
+test('La malla 2015 calcula el aporte solo con códigos catalogados y con notas utilizables', () => {
+  const result = consult([row('KINE1032'), row('KINE1032', { PERIODO:202310, OPORTUNIDAD:2 }),
+    row('FIHB1400'), row('FG1')]);
+  const critical = result.components.criticality;
+  assert.ok(Math.abs(critical.aporte - 8) < 1e-10);
+  assert.equal(critical.weight, 0.10);
+  assert.deepEqual(critical.incluidos.map(r => r.codigoMalla), ['KINE1032','KINE1032','FIHB1400']);
+  assert.deepEqual(critical.excluidos.map(({registro}) => registro.codigoMalla), ['FG1']);
+  assert.equal(result.exitIndicator.maximum, 95);
+  const noMatch = consult([row('FG1')]);
+  assert.equal(noMatch.components.criticality.aporte, null);
+  assert.equal(noMatch.components.criticality.withoutEvidence, true);
+  assert.equal(noMatch.exitIndicator.maximum, 85);
 });
