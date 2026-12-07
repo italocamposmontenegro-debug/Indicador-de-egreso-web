@@ -5,7 +5,7 @@ import { enrichGradesWithTraza } from '../utils/mallaIndex';
 import { quantity } from '../utils/seguimiento';
 import { getStudentRecords, normalizeRut } from '../utils/parsers';
 
-export default function StudentSearch({ gradesData, curriculumData, onStudentSelect }) {
+export default function StudentSearch({ gradesData, curriculumData, planConfirmations, onStudentSelect }) {
     const [rut, setRut] = useState('');
     const [searchResult, setSearchResult] = useState(null);
     const [showAllStudents, setShowAllStudents] = useState(false);
@@ -136,8 +136,8 @@ export default function StudentSearch({ gradesData, curriculumData, onStudentSel
     const scope = useMemo(() => {
         if (!searchResult?.success) return null;
         const records = getStudentRecords(gradesData, searchResult.id);
-        return evaluatePlanRecords(enrichGradesWithTraza(records, curriculumData)).coverage;
-    }, [gradesData, curriculumData, searchResult]);
+        return evaluatePlanRecords(enrichGradesWithTraza(records, curriculumData, planConfirmations.get(searchResult.id))).coverage;
+    }, [gradesData, curriculumData, planConfirmations, searchResult]);
 
     const sortIcon = column => {
         if (sortColumn !== column) return null;
@@ -182,9 +182,9 @@ export default function StudentSearch({ gradesData, curriculumData, onStudentSel
                             <p>{searchResult.error}</p>
                         ) : (
                             <>
-                                <p>Historial cargado <strong>{quantity(scope.total, 'intento', 'intentos')}</strong>, {scope.withGrade} con nota válida.</p>
-                                <p>Para el indicador de la malla {curriculumData.id} se {scope.included === 1 ? 'puede incluir' : 'pueden incluir'} <strong>{quantity(scope.included, 'intento', 'intentos')}</strong>.</p>
-                                {scope.withoutMatch > 0 && <p>{quantity(scope.withoutMatch, 'intento con nota válida queda', 'intentos con notas válidas quedan')} fuera por falta de correspondencia con esta malla.</p>}
+                                <p>Historial cargado <strong>{quantity(scope.total, 'intento', 'intentos')}</strong>, {scope.withGrade} con nota válida para el indicador base.</p>
+                                <p>Para el cálculo curricular de la malla {curriculumData.id} se {scope.included === 1 ? 'puede incluir' : 'pueden incluir'} <strong>{quantity(scope.included, 'intento', 'intentos')}</strong>.</p>
+                                {scope.withoutMatch > 0 && <p>{quantity(scope.withoutMatch, 'intento con nota válida queda', 'intentos con notas válidas quedan')} fuera del cálculo curricular hasta confirmar su correspondencia.</p>}
                             </>
                         )}
                     </div>
@@ -194,7 +194,7 @@ export default function StudentSearch({ gradesData, curriculumData, onStudentSel
             {searchResult?.success && (
                 <div className="demographic-form">
                     <button onClick={handleCalculate} className="btn btn-primary btn-lg calculate-action">
-                        {scope.included ? 'Calcular Indicador de Egreso' : 'Ver diagnóstico del cálculo'}
+                        {scope.withGrade ? 'Calcular Indicador de Egreso' : 'Ver diagnóstico del cálculo'}
                     </button>
                 </div>
             )}

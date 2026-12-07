@@ -407,9 +407,9 @@ test('El promedio da un voto por intento redondeado y el resumen para copiar usa
   assert.equal(r.stats.averageGrade,'3.00');
   assert.equal(r.academicIndicator.gradeSum,6);
   const summary = studentSummary(r);
-  assert.match(summary,/2 intentos/);
-  assert.match(summary,/1 asignatura/);
-  assert.match(summary,/3,00/);
+  assert.match(summary,/3 intentos/);
+  assert.match(summary,/2 asignaturas/);
+  assert.match(summary,/3,87/);
   assert.doesNotMatch(summary,/residencia|no comparable|retirado|excluido|faltan|DEMO01/i);
 });
 
@@ -518,11 +518,63 @@ test('El diagnóstico distingue notas de otros planes de intentos sin nota utili
   const oldPlan = consult([row('ZZZZ9999', { NOTA:4.8 }), row('ZZZZ9998', { NOTA:5.2 })]);
   assert.deepEqual(oldPlan.coverage, { total:2, included:0, withGrade:2, withoutMatch:2 });
   assert.equal(oldPlan.exitIndicator.points,null);
-  assert.match(studentSummary(oldPlan),/2 intentos con notas válidas.*malla 2015/);
+  assert.match(studentSummary(oldPlan),/2 intentos evaluados.*malla 2015 requiere confirmar/);
   const unreadable = consult([row('KINE1032', { NOTA:'' })]);
   assert.deepEqual(unreadable.coverage, { total:1, included:0, withGrade:0, withoutMatch:0 });
   assert.match(studentSummary(unreadable),/1 intento.*revisión de las evaluaciones/);
   const mixed = consult([row('KINE1032'),row('ZZZZ9999'),row('ZZZZ9998', { NOTA:'' })]);
   assert.deepEqual(mixed.coverage,{ total:3,included:1,withGrade:2,withoutMatch:1 });
   assert.equal(mixed.exitIndicator.points,84);
+});
+
+test('El indicador del historial se obtiene con la misma escala en cada malla y conserva el cálculo curricular aparte', () => {
+  const rows = [row('ZZZZ9999',{NOTA:5.6}), row('KINE1032',{NOTA:2}),
+    row('KINE1032',{NOTA:4, PERIODO:202310, OPORTUNIDAD:2}), row('KINE1031',{NOTA:''})];
+  const inside = selectResidence(null,'DEMO01',true);
+  const result = consult(rows,'2015',{},inside);
+  assert.equal(result.history.attempts,3);
+  assert.equal(result.history.totalCourses,2);
+  assert.equal(result.history.averageGrade,'3.87');
+  assert.equal(result.history.indicator.maximum,80);
+  assert.deepEqual(result.history.indicator,consult(rows,'2025',{},inside).history.indicator);
+  assert.deepEqual(result.history.indicator,consult(rows,'2026',{},inside).history.indicator);
+  const outside=consult(rows,'2026',{},selectResidence(null,'DEMO01',false)).history.indicator;
+  assert.ok(Math.abs(result.history.indicator.points-outside.points-5)<1e-10);
+  assert.equal(result.academicIndicator.attempts,2);
+  const missing = consult([row('KINE1032',{NOTA:''})],'2015',{},inside);
+  assert.deepEqual(missing.history.indicator,{points:null,maximum:0});
+});
+
+test('Las abreviaturas y las erratas proponen equivalencias por malla y la confirmación es reversible', () => {
+  const raw = consolidateGradeRecords(workbook([headers,
+    row('ZZZZ9000',{ASIGNATURA:'FISIOLOGÍA CLÍNICA DEL EJERC'}), row('ZZZZ9001',{ASIGNATURA:'NEUROFISIOLOJIA'}),
+    row('ZZZZ9002',{ASIGNATURA:'Práctica Integrada II'}), row('KINE1040',{ASIGNATURA:'Nombre con error de captura'})]).data);
+  const [short, typo, ordinal, exact] = enrichGradesWithTraza(raw, plans['2015']);
+  assert.equal(short.enMalla,false);
+  assert.equal(short.mapping.candidates[0].course.codigo,'KINE1062');
+  assert.equal(typo.mapping.candidates[0].course.codigo,'KINE1032');
+  assert.deepEqual(ordinal.mapping.candidates.map(c => c.course.codigo),['KINE1050']);
+  assert.equal(exact.mapping.status,'codigo');
+  const chosen = new Map([[short.mapping.key,'KINE1062']]);
+  const enriched=enrichGradesWithTraza(raw,plans['2015'],chosen);
+  assert.equal(enriched[0].mapping.status,'confirmada');
+  assert.equal(enriched[0].codigoMalla,'KINE1062');
+  const before = calculateExitIndicatorWithAudit(enrichGradesWithTraza(raw,plans['2015']), undefined, plans['2015']);
+  const after = calculateExitIndicatorWithAudit(enriched, undefined, plans['2015']);
+  assert.deepEqual(before.history.indicator, after.history.indicator);
+  assert.equal(after.coverage.included, before.coverage.included + 1);
+  assert.equal(enrichGradesWithTraza(raw,plans['2025'],chosen)[0].enMalla,false);
+  assert.equal(enrichGradesWithTraza(raw,plans['2015'])[0].enMalla,false);
+});
+
+test('Una coincidencia ambigua se muestra y un código oficial ocupado no se fusiona con otro', () => {
+  const raw = consolidateGradeRecords(workbook([headers,
+    row('ZZZZ9000',{ASIGNATURA:'Formación General'}), row('ZZZZ9001',{ASIGNATURA:'Neurofisiología'}), row('KINE1032')]).data);
+  const [generic, near] = enrichGradesWithTraza(raw,plans['2015']);
+  assert.equal(generic.mapping.candidates.length,4);
+  assert.equal(near.mapping.status,'sugerida');
+  assert.equal(generic.enMalla,false);
+  assert.ok(near.mapping.candidates[0].occupied);
+  const chosen=new Map([[near.mapping.key,'KINE1032']]);
+  assert.equal(enrichGradesWithTraza(raw,plans['2015'],chosen)[1].enMalla,false);
 });

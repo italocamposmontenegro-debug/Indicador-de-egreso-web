@@ -26,10 +26,11 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
     const [copied, setCopied] = useState(false);
     const [generating, setGenerating] = useState(false);
 
-    const { components, exitIndicator } = indicatorResult;
+    const { components, history, exitIndicator } = indicatorResult;
 
-    const scoreText = exitIndicator.points === null ? emptyIndicatorStatus(indicatorResult.coverage) : formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum);
-    const scoreHeading = exitIndicator.points === null ? scoreText : scoreText + ' puntos evaluables';
+    const scoreText = exitIndicator.points === null ? 'Por calcular' : formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum);
+    const scoreHeading = history.indicator.points === null ? emptyIndicatorStatus(indicatorResult.coverage) :
+      formatPoints(history.indicator.points) + ' de ' + formatPoints(history.indicator.maximum) + ' puntos evaluables';
     const componentText = comp => comp.weight === 0 ? 'No aplica' : comp.withoutEvidence ? 'Sin evidencia' : comp.value === null ? 'Pendiente' : formatPoints(comp.value * 100) + '%';
     const contributionText = comp => comp.weight === 0 || comp.withoutEvidence ? '—' : comp.aporte === null ? 'Pendiente' : formatPoints(comp.aporte) + ' pts';
 
@@ -41,14 +42,14 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
 
         report += reportSections[0].title.toUpperCase() + '\n' + reportSections[0].lines.join('\n') + '\n\n';
 
-        report += `DESGLOSE DE COMPONENTES\n`;
+        report += `DESGLOSE DEL INDICADOR CON MALLA\n`;
         report += `${'-'.repeat(20)}\n`;
 
         Object.values(components).forEach((comp) => {
             report += `${comp.label}: ${componentText(comp)} (peso ${formatPoints(comp.weight * 100)}%, aporte ${contributionText(comp)})\n`;
         });
 
-        report += 'Indicador de egreso: ' + scoreText + '\n';
+        report += 'Indicador con malla: ' + scoreText + '\n';
         report += components.demographic.operation + ' · Fuente ' + components.demographic.residencia.fuente + '\n';
         if (indicatorResult.afectadosNrc.length) report += 'Grupos en revisión por NRC. Subtotal académico parcial.\n';
 
@@ -138,7 +139,7 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
             doc.setTextColor(...primaryColor);
             doc.setFontSize(12);
             doc.setFont('helvetica', 'bold');
-            doc.text('INDICADOR INDIVIDUAL DE EGRESO', margin, y);
+            doc.text('INDICADOR BASE DEL HISTORIAL', margin, y);
             doc.setFontSize(16);
             doc.setTextColor(15, 92, 90);
             doc.text(scoreHeading, margin, y + 10);
@@ -154,7 +155,7 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
             doc.setFontSize(12);
             doc.setFont('helvetica', 'bold');
             doc.setTextColor(...primaryColor);
-            doc.text('DESGLOSE DE COMPONENTES', margin, y);
+            doc.text('DESGLOSE DEL INDICADOR CON MALLA', margin, y);
 
             y += 5;
             doc.setLineWidth(1);
@@ -224,7 +225,7 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
 
             doc.setFont('helvetica', 'bold');
             doc.setTextColor(...textColor);
-            doc.text('INDICADOR DE EGRESO', margin + 2, y);
+            doc.text('INDICADOR CON MALLA', margin + 2, y);
             doc.setTextColor(...primaryColor);
             doc.text(scoreText, margin + 135, y);
 

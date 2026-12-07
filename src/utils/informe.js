@@ -1,5 +1,5 @@
 import { supportsManualCriticality } from './criticality.js';
-import { studentSummary } from './seguimiento.js';
+import { formatPoints, studentSummary } from './seguimiento.js';
 
 const grade = n => n.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const courseName = r => [r.codigoMalla || r.codigoAsignatura || 'Sin código', r.nombreMalla || r.nombreAsignatura || 'Sin nombre'].join(' · ');
@@ -7,12 +7,12 @@ const attemptName = r => courseName(r) + ' · período ' + (r.periodo || [r.anio
   ' · oportunidad ' + (r.oportunidad ?? 'pendiente');
 
 export function buildDraft(result) {
-  const { malla, stats, courseBreakdown, components, excluded } = result;
+  const { malla, stats, history, curriculumMatches, courseBreakdown, components, excluded } = result;
   const pending = [], recommendations = [];
   const residence = components.demographic.residencia;
   const advance = [
     studentSummary(result),
-    'Asignaturas de la malla con notas incluidas en el indicador: ' + stats.totalCourses + ' de ' + stats.totalPlan + '.'
+    'Asignaturas con notas incluidas en el indicador con malla: ' + stats.totalCourses + ' de ' + stats.totalPlan + '.'
   ];
   const courses = new Map(courseBreakdown.map(g => [g.codigo, {
     label: g.codigo + ' · ' + g.asignatura, criticality: g.criticidad, included: true
@@ -63,9 +63,19 @@ export function buildDraft(result) {
     const latest = recorded.reduce((a,b) => String(a.periodo || a.anio).localeCompare(String(b.periodo || b.anio)) > 0 ? a : b);
     recommendations.push('Contrastar el promedio parcial de ' + attemptName(latest) + ' (' + grade(latest.nota) + ') con el acta de cierre para actualizar el informe de avance.');
   }
+  const historyLines = Object.values(history.components).map(item =>
+    item.label + '. ' + (item.aporte === null ? 'Sin datos.' : formatPoints(item.aporte) + ' de ' + formatPoints(item.weight * 100) + ' puntos.'));
+  const matches = curriculumMatches.filter(r => r.mapping.status !== 'sin-correspondencia').map(r => {
+    const original = [r.codigoAsignatura, r.nombreAsignatura].filter(Boolean).join(' · ');
+    if (r.mapping.status === 'confirmada') return original + '. Equivale a ' + r.codigoMalla + ' · ' + r.nombreMalla + '. Equivalencia confirmada en la consulta.';
+    return original + '. Coincidencias por nombre pendientes de confirmar. ' +
+      r.mapping.candidates.map(({course}) => course.codigo + ' · ' + course.nombre).join(' / ') + '.';
+  });
   return { sections: [
     { title: 'Resumen para el informe', lines: advance },
     { title: manual ? 'Criticidad seleccionada para las asignaturas observadas' : 'Criticidad confirmada de las asignaturas observadas', lines: critical.length ? critical : ['Sin asignaturas observadas con criticidad confirmada para esta malla.'] },
-    { title: 'Datos pendientes', lines: pending.length ? pending : ['Sin datos pendientes de revisión para esta consulta.'] }
+    { title: 'Datos pendientes', lines: pending.length ? pending : ['Sin datos pendientes de revisión para esta consulta.'] },
+    { title: 'Componentes del indicador base', lines: historyLines },
+    ...(matches.length ? [{ title: 'Correspondencias por nombre', lines: matches }] : [])
   ], recommendations };
 }

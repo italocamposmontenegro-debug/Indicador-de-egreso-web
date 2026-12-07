@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, ChevronDown, ListChecks, MapPin, MessagesSquare, BookOpenCheck } from 'lucide-react';
+import { BarChart3, ChevronDown, ListChecks, MapPin, MessagesSquare, BookOpenCheck, Link2 } from 'lucide-react';
+import CourseMappings from './CourseMappings';
 import CriticalCourses from './CriticalCourses';
 import { supportsManualCriticality } from '../utils/criticality';
 import ResultsSummary from './ResultsSummary';
@@ -19,7 +20,8 @@ function RecordDetail({ record: r, reason }) {
   return <details className="trace-row">
     <summary>{r.codigoMalla || r.codigoAsignatura || 'Sin código'} · {r.nombreMalla || r.nombreAsignatura || 'Sin nombre'} ·
       {' '}período {r.periodo || [r.anio,r.semestre].join('-')} · oportunidad {r.oportunidad ?? 'sin dato'} · NRC {r.nrcs?.join(', ') || 'sin dato'}
-      {reason ? ' · ' + reason : ' · promedio parcial ' + (r.nota ?? '—')}</summary>
+      {reason ? ' · ' + reason : ' · promedio parcial ' + (r.nota ?? '—')}
+      {r.mapping?.status === 'confirmada' && <span className="mapping-notice">Equivalencia confirmada</span>}</summary>
     <p>{r.nombreAsignatura} · {r.codigoAsignatura || 'Sin código de origen'} · {r.motivos.length ? 'Consolidación pendiente de revisión.' :
       'Consolidación a un decimal mediante ' + r.consolidacion + ' = ' + fmt(r.nota)}</p>
     {r.secciones.length > 1 && <ul>{r.secciones.map(section =>
@@ -86,12 +88,12 @@ function DetailSection({ id, title, icon, meta, expanded, onToggle, children }) 
   </section>;
 }
 
-export default function Dashboard({ studentRecords, criticalityData, onCriticalityChange, curriculumData, residence, automatic, setResidence, studentRut, origin }) {
+export default function Dashboard({ studentRecords, criticalityData, onCriticalityChange, confirmations, onCourseConfirmation, curriculumData, residence, automatic, setResidence, studentRut, origin }) {
   const manualCriticality = supportsManualCriticality(curriculumData.id);
   const [section, setSection] = useState(null);
   const [metric, setMetric] = useState(null);
-  const result = useMemo(() => calculateExitIndicatorWithAudit(enrichGradesWithTraza(studentRecords, curriculumData),
-    criticalityData, curriculumData, residence), [studentRecords, curriculumData, criticalityData, residence]);
+  const result = useMemo(() => calculateExitIndicatorWithAudit(enrichGradesWithTraza(studentRecords, curriculumData, confirmations),
+    criticalityData, curriculumData, residence), [studentRecords, curriculumData, confirmations, criticalityData, residence]);
   const { components, totalScore, courseBreakdown, excluded } = result;
   const toggle = id => setSection(current => current === id ? null : id);
   const review = (id, targetMetric = null) => {
@@ -113,11 +115,16 @@ export default function Dashboard({ studentRecords, criticalityData, onCriticali
             <button type="button" className="btn btn-secondary" key={label} aria-pressed={v === null ? residence.fuente !== 'Manual' : residence.fuente === 'Manual' && residence.dentro === v}
               onClick={() => setResidence(v)}>{label}</button>)}
         </fieldset>
-        <p aria-live="polite"><strong>Indicador de egreso · {result.exitIndicator.points === null ? emptyIndicatorStatus(result.coverage) : formatPoints(result.exitIndicator.points) + ' de ' + formatPoints(result.exitIndicator.maximum) + ' puntos'}</strong><br/>{components.demographic.operation} · Fuente {residence.fuente}</p>
+        <p aria-live="polite"><strong>Indicador base · {result.history.indicator.points === null ? emptyIndicatorStatus(result.coverage) : formatPoints(result.history.indicator.points) + ' de ' + formatPoints(result.history.indicator.maximum) + ' puntos'}</strong><br/>{components.demographic.operation} · Fuente {residence.fuente}</p>
         <details className="secondary-details"><summary>Ver datos del archivo</summary>
           <p>{automatic.estado} · {automatic.motivo}</p><p>Ciudad y región de origen · {origin.ciudad || origin.motivo || origin.estado} {origin.region}</p>
         </details>
       </DetailSection>
+      {result.curriculumMatches.length > 0 && <DetailSection id="course-matches" title="Correspondencias de asignaturas" icon={<Link2 aria-hidden="true" size={19}/>}
+        meta={result.curriculumMatches.filter(r => r.mapping.status === 'sugerida').length + ' por revisar'}
+        expanded={section === 'course-matches'} onToggle={() => toggle('course-matches')}>
+        <CourseMappings records={result.curriculumMatches} onChange={onCourseConfirmation}/>
+      </DetailSection>}
       {(manualCriticality || result.malla === '2015') && <DetailSection id="critical-courses" title="Asignaturas críticas" icon={<BookOpenCheck aria-hidden="true" size={19}/>}
         meta={manualCriticality ? 'Selección manual' : 'Catálogo incluido'}
         expanded={section === 'critical-courses'} onToggle={() => toggle('critical-courses')}>
@@ -134,7 +141,7 @@ export default function Dashboard({ studentRecords, criticalityData, onCriticali
       </DetailSection>
       <DetailSection id="audit" title="Auditoría por asignatura" icon={<ListChecks aria-hidden="true" size={19}/>}
         expanded={section === 'audit'} onToggle={() => toggle('audit')}>
-        {excluded.length > 0 && <div className="audit-exclusions"><h4>Intentos excluidos ({excluded.length})</h4>
+        {excluded.length > 0 && <div className="audit-exclusions"><h4>Intentos fuera del cálculo curricular ({excluded.length})</h4>
           {result.afectadosNrc.length > 0 && <p>Hay varias secciones para una misma oportunidad. El subtotal usa los intentos admisibles. Indicadores con registros en revisión por NRC · {result.afectadosNrc.join(', ')}.</p>}
           {excluded.map(({registro,motivo},i) => <RecordDetail key={i} record={registro} reason={motivo}/>)}</div>}
         <h4>Asignaturas con notas incluidas ({courseBreakdown.length})</h4>

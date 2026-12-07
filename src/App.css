@@ -1614,3 +1614,26 @@ body::before {
   padding: .85rem clamp(1rem,2.5vw,2rem); background: var(--bg-glass);
 }
 .result-diagnosis p { flex: 1 1 24rem; }
+
+.mapping-review { padding-top: .65rem; }
+.mapping-list { list-style: none; }
+.mapping-list > li { margin-top: .8rem; padding: .8rem; border: 1px solid var(--border-color); border-radius: .5rem; }
+.mapping-list small { color: var(--text-secondary); }
+.mapping-candidate {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .45rem .8rem; margin-top: .55rem;
+}
+.mapping-candidate small { display: block; }
+.mapping-notice {
+  display: inline-block; margin: .25rem .35rem; padding: .12rem .5rem; border-radius: .35rem;
+  color: var(--gold-text); background: var(--gold-tint); font-weight: 700; font-size: .9rem;
+}
+.btn.mapping-action {
+  color: var(--gold-text); background: var(--gold-tint); border: 1px solid var(--gold-stroke); font-weight: 750;
+}
+.btn.mapping-action:hover:enabled { border-color: var(--action-gold); }
+.btn.mapping-action:disabled { opacity: .6; cursor: default; }
+.mapping-unmatched { margin: .4rem 0 .55rem 1.2rem; }
+.base-breakdown { margin-top: .45rem; }
+.base-breakdown > div { display: flex; flex-wrap: wrap; gap: .2rem .65rem; margin: .3rem 0; }
+.base-breakdown dd { font-weight: 700; }

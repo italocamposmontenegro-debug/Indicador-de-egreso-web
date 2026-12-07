@@ -12,16 +12,20 @@ import historical from '../public/criticidad_kine_default.json';
 import uvmLogo from './assets/uvm-logo.png';
 import './App.css';
 
+const emptyConfirmations = new Map();
+
 function App() {
   const [loadedFiles, setLoadedFiles] = useState({});
   const [gradeFiles, setGradeFiles] = useState({});
   const [catalogs, setCatalogs] = useState({});
   const [manualCriticality, setManualCriticality] = useState({});
+  const [courseConfirmations, setCourseConfirmations] = useState(() => new Map());
   const [customPlan, setCustomPlan] = useState(null);
   const [planId, setPlanId] = useState('2015');
   const [origins, setOrigins] = useState(null);
   const gradesData = useMemo(() => consolidateGradeRecords(Object.values(gradeFiles).flat()), [gradeFiles]);
   const curriculumData = planId === 'personalizada' ? customPlan : plans[planId];
+  const planConfirmations = courseConfirmations.get(curriculumData) ?? emptyConfirmations;
   const criticalityData = useMemo(() => criticalityForPlan(planId, historical, catalogs, manualCriticality), [planId, catalogs, manualCriticality]);
   const [manualResidence, setManualResidence] = useState(new Map());
   const [studentRut, setStudentRut] = useState('');
@@ -90,6 +94,17 @@ function App() {
     });
   };
 
+  const changeCourseConfirmation = (source, target) => {
+    setCourseConfirmations(previous => {
+      const byStudent = new Map(previous.get(curriculumData));
+      const matches = new Map(byStudent.get(studentRut));
+      if (target === null) matches.delete(source);
+      else matches.set(source, target);
+      byStudent.set(studentRut, matches);
+      return new Map(previous).set(curriculumData, byStudent);
+    });
+  };
+
   const handleReset = () => {
     setLoadedFiles({});
     setGradeFiles({});
@@ -99,6 +114,7 @@ function App() {
     setCustomPlan(null);
     setPlanId('2015');
     setManualResidence(new Map());
+    setCourseConfirmations(new Map());
     setStudentRut('');
     setActiveTab('upload');
   };
@@ -194,6 +210,7 @@ function App() {
               <StudentSearch
                 gradesData={gradesData}
                 curriculumData={curriculumData}
+                planConfirmations={planConfirmations}
                 onStudentSelect={handleStudentSelect}
               />
             </div>
@@ -204,6 +221,8 @@ function App() {
               <Dashboard
                 studentRecords={getStudentRecords(gradesData, studentRut)}
                 origin={getOrigin(origins, studentRut)}
+                confirmations={planConfirmations.get(studentRut) ?? emptyConfirmations}
+                onCourseConfirmation={changeCourseConfirmation}
                 criticalityData={criticalityData}
                 onCriticalityChange={changeCriticality}
                 curriculumData={curriculumData}

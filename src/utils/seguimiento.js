@@ -45,19 +45,21 @@ function explainEmptyIndicator(coverage, malla) {
 }
 
 // El mismo párrafo alimenta la pantalla, el portapapeles y el informe exportado.
-export function studentSummary({ academicIndicator, exitIndicator, trajectory, stats, malla, components, coverage }) {
-  const { points, maximum } = exitIndicator;
-  const { attempts } = academicIndicator;
+export function studentSummary({ history, exitIndicator, trajectory, malla, components, coverage }) {
+  const { points, maximum } = history.indicator;
+  const { attempts } = history;
   const lines = [];
   if (points === null) {
     lines.push(explainEmptyIndicator(coverage, malla));
   } else {
-    lines.push('En la malla ' + malla + ', el indicador de egreso del estudiante alcanza ' + formatPoints(points) + ' de ' + formatPoints(maximum) + ' puntos evaluables.');
-    if (components.demographic.aporte === null) lines.push('El puntaje considera solo los componentes académicos disponibles.');
-    else lines.push('El resultado incluye ' + formatPoints(academicIndicator.points) + ' puntos académicos y ' + components.demographic.aporte + ' por residencia de origen.');
-    lines.push('El promedio de ' + quantity(attempts,'intento evaluado','intentos evaluados') + ' en ' + quantity(stats.totalCourses,'asignatura','asignaturas') + ' es ' + formatGrade(stats.averageGrade) + ' en la escala de 1 a 7.');
-    if (stats.approvedCourses) lines.push('En ' + quantity(stats.approvedCourses,'asignatura','asignaturas') + ' se observa al menos un intento con promedio parcial de 4,0 o superior.');
-    else lines.push('Los promedios parciales de los intentos evaluados se sitúan por debajo de 4,0.');
+    lines.push('El indicador base del historial alcanza ' + formatPoints(points) + ' de ' + formatPoints(maximum) + ' puntos evaluables.');
+    if (components.demographic.aporte !== null) lines.push('Incluye ' + components.demographic.aporte + ' puntos por residencia de origen.');
+    lines.push('El promedio de ' + quantity(attempts,'intento evaluado','intentos evaluados') + ' en ' + quantity(history.totalCourses,'asignatura','asignaturas') + ' es ' + formatGrade(history.averageGrade) + ' en la escala de 1 a 7.');
+    if (exitIndicator.points !== null) {
+      lines.push('El indicador con malla ' + malla + ' alcanza ' + formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum) + ' puntos evaluables.');
+    } else {
+      lines.push('El avance en la malla ' + malla + ' requiere confirmar la correspondencia de las asignaturas.');
+    }
   }
   if (trajectory.elapsed !== null) {
     if (trajectory.first === trajectory.last) lines.push('La actividad registrada en períodos ordinarios corresponde al semestre ' + trajectory.first + '.');
