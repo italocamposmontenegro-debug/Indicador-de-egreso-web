@@ -1648,3 +1648,29 @@ body::before {
 .review-hint { display: block; color: var(--text-secondary); font-size: .88rem; line-height: 1.25; font-weight: 400; margin-top: .2rem; }
 .review-toggle .review-chevron { margin-inline-start: auto; }
 .residence-options button:disabled { opacity: .55; cursor: default; }
+
+.student-report-preview { margin: .85rem 0 1.2rem; border: 1px solid var(--border-strong); border-radius: .7rem; padding: clamp(.75rem, 3vw, 1.35rem); }
+.student-report-preview h4 { font-family: var(--font-heading); font-size: 1.1rem; }
+.student-report-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .65rem; flex-wrap: wrap; }
+.student-report-heading h4 { font-size: 1.4rem; margin: 0; }
+.student-report-heading span { color: var(--text-secondary); }
+.student-report-indicators { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .55rem; margin-block: .9rem; }
+.student-report-indicators > div { padding: .65rem .75rem; background: var(--bg-glass); border: 1px solid var(--border-color); border-radius: .4rem; }
+.student-report-indicators dt, .student-report-indicators small { color: var(--text-secondary); font-size: .87rem; line-height: 1.35; }
+.student-report-indicators dd { font-size: 1.2rem; font-weight: 750; margin: .15rem 0 0; }
+.student-report-indicators small { display: block; font-weight: 400; }
+.student-report-chart { display: flex; border-radius: .3rem; overflow: hidden; height: .8rem; background: var(--bg-glass); margin-block: .65rem; }
+.student-report-chart span { flex-basis: 0; }
+.student-report-legend { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .3rem .6rem; list-style: none; padding: 0 !important; }
+.student-report-legend li { display: flex; gap: .4rem; align-items: baseline; font-size: .9rem; }
+.student-report-legend li::before { content: ''; display: inline-block; width: .7rem; height: .7rem; border-radius: .13rem; background: var(--state-color); flex-shrink: 0; }
+.report-semester-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem 1rem; margin-top: .6rem; }
+.report-semester-grid h5 { font-size: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: .2rem; }
+.report-semester-grid ul { list-style: none; padding: 0; }
+.report-semester-grid li { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem .6rem; flex-wrap: wrap; font-size: .92rem; }
+.report-course-status { font-size: .79rem; font-weight: 700; white-space: normal; border-inline-start: 3px solid var(--state-color); padding-inline-start: .35rem; }
+.report-technical { margin-top: 1.1rem; }
+@media (max-width: 760px) {
+  .student-report-indicators { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .report-semester-grid { grid-template-columns: minmax(0,1fr); }
+}

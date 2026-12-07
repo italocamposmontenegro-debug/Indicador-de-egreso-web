@@ -578,3 +578,24 @@ test('Una coincidencia ambigua se muestra y un código oficial ocupado no se fus
   const chosen=new Map([[near.mapping.key,'KINE1032']]);
   assert.equal(enrichGradesWithTraza(raw,plans['2015'],chosen)[1].enMalla,false);
 });
+
+test('El informe para el estudiante cubre toda la malla y distingue notas parciales de registros por revisar', async () => {
+  const { buildStudentReport, studentReportText } = await import('./src/utils/informeEstudiante.js');
+  const result = consult([
+    row('KINE1032',{NOTA:4.5}),row('KINE1032',{PERIODO:202310,OPORTUNIDAD:2,NOTA:3.5}),
+    row('KINE1062',{NOTA:3.2}),row('KINE1071',{NOTA:''}),row('ZZZZ9999',{NOTA:4.7})
+  ]);
+  const report = buildStudentReport(result,plans['2015']);
+  assert.deepEqual(report.counts,{threshold:1, below:1, review:1, missing:43});
+  assert.equal(report.pending,45);
+  assert.equal(report.semesters.length,10);
+  assert.equal(report.unmatchedAttempts,1);
+  const text = studentReportText(report,'DEMO01','Revisa tus actas.');
+  assert.match(text,/Tu avance en Kinesiología/);
+  assert.match(text,/45 de 46/);
+  assert.match(text,/KINE1062.*Bajo 4,0/);
+  assert.match(text,/KINE1071.*Por revisar/);
+  assert.match(text,/KINE1101.*Sin nota vinculada/);
+  assert.match(text,/Revisa tus actas/);
+  assert.doesNotMatch(text,/ramos aprobados|ramos reprobados/i);
+});

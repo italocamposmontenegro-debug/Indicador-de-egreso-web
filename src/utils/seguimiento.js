@@ -35,7 +35,7 @@ export function emptyIndicatorStatus(coverage) {
 function explainEmptyIndicator(coverage, malla) {
   if (coverage.withoutMatch > 0) {
     const found = quantity(coverage.withoutMatch, 'intento con nota válida', 'intentos con notas válidas');
-    return 'El historial registra ' + found + ' sin correspondencia confirmada en la malla ' + malla + '. El indicador queda sin calcular.';
+    return 'Tu historial registra ' + found + ' sin correspondencia confirmada en la malla ' + malla + '. El indicador queda sin calcular.';
   }
   if (coverage.total > 0) {
     return 'El historial registra ' + quantity(coverage.total, 'intento', 'intentos') +
@@ -52,11 +52,11 @@ export function studentSummary({ history, exitIndicator, trajectory, malla, comp
   if (points === null) {
     lines.push(explainEmptyIndicator(coverage, malla));
   } else {
-    lines.push('El indicador base del historial alcanza ' + formatPoints(points) + ' de ' + formatPoints(maximum) + ' puntos evaluables.');
+    lines.push('Tu indicador base alcanza ' + formatPoints(points) + ' de ' + formatPoints(maximum) + ' puntos evaluables.');
     if (components.demographic.aporte !== null) lines.push('Incluye ' + components.demographic.aporte + ' puntos por residencia de origen.');
-    lines.push('El promedio de ' + quantity(attempts,'intento evaluado','intentos evaluados') + ' en ' + quantity(history.totalCourses,'asignatura','asignaturas') + ' es ' + formatGrade(history.averageGrade) + ' en la escala de 1 a 7.');
+    lines.push('Tu promedio en ' + quantity(attempts,'intento evaluado','intentos evaluados') + ' en ' + quantity(history.totalCourses,'asignatura','asignaturas') + ' es ' + formatGrade(history.averageGrade) + ' en la escala de 1 a 7.');
     if (exitIndicator.points !== null) {
-      lines.push('El indicador con malla ' + malla + ' alcanza ' + formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum) + ' puntos evaluables.');
+      lines.push('Tu indicador con malla ' + malla + ' alcanza ' + formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum) + ' puntos evaluables.');
     } else {
       lines.push('El avance en la malla ' + malla + ' requiere confirmar la correspondencia de las asignaturas.');
     }

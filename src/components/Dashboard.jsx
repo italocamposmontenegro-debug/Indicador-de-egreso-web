@@ -159,6 +159,6 @@ export default function Dashboard({ studentRecords, criticalityData, onCriticali
         <RecommendationPanel recommendations={generateRecommendations(result, studentRecords)}/>
       </DetailSection>}
     </div>
-    <ExportPanel indicatorResult={result} studentRut={studentRut}/>
+    <ExportPanel indicatorResult={result} curriculumData={curriculumData} studentRut={studentRut}/>
   </div>;
 }
