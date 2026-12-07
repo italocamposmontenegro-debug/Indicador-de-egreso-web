@@ -1607,3 +1607,10 @@ body::before {
 }
 
 .critical-audit ul { padding-inline-start: 1.35rem; margin-block: .35rem .75rem; }
+
+.result-diagnosis {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .65rem 1rem; border-top: 1px solid var(--border-color);
+  padding: .85rem clamp(1rem,2.5vw,2rem); background: var(--bg-glass);
+}
+.result-diagnosis p { flex: 1 1 24rem; }

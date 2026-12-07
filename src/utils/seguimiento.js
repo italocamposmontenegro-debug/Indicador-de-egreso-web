@@ -26,13 +26,31 @@ export function summarizeTrajectory(calendarIndices, recordCount, groups, plan) 
   };
 }
 
+export function emptyIndicatorStatus(coverage) {
+  if (coverage.withoutMatch > 0) return 'Notas sin coincidencia con la malla';
+  if (coverage.total > 0) return 'Notas por revisar';
+  return 'Sin notas evaluables';
+}
+
+function explainEmptyIndicator(coverage, malla) {
+  if (coverage.withoutMatch > 0) {
+    const found = quantity(coverage.withoutMatch, 'intento con nota válida', 'intentos con notas válidas');
+    return 'El historial registra ' + found + ' sin correspondencia confirmada en la malla ' + malla + '. El indicador queda sin calcular.';
+  }
+  if (coverage.total > 0) {
+    return 'El historial registra ' + quantity(coverage.total, 'intento', 'intentos') +
+      ' que requiere' + (coverage.total === 1 ? '' : 'n') + ' revisión de las evaluaciones antes de calcular el indicador en la malla ' + malla + '.';
+  }
+  return 'El historial disponible carece de intentos para calcular el indicador en la malla ' + malla + '.';
+}
+
 // El mismo párrafo alimenta la pantalla, el portapapeles y el informe exportado.
-export function studentSummary({ academicIndicator, exitIndicator, trajectory, stats, malla, components }) {
+export function studentSummary({ academicIndicator, exitIndicator, trajectory, stats, malla, components, coverage }) {
   const { points, maximum } = exitIndicator;
   const { attempts } = academicIndicator;
   const lines = [];
   if (points === null) {
-    lines.push('En la malla ' + malla + ', el historial disponible aún carece de asignaturas con notas utilizables para calcular el indicador de egreso.');
+    lines.push(explainEmptyIndicator(coverage, malla));
   } else {
     lines.push('En la malla ' + malla + ', el indicador de egreso del estudiante alcanza ' + formatPoints(points) + ' de ' + formatPoints(maximum) + ' puntos evaluables.');
     if (components.demographic.aporte === null) lines.push('El puntaje considera solo los componentes académicos disponibles.');

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { BookOpen, CalendarDays, Check, ClipboardList, Copy, GraduationCap, Info, MapPin } from 'lucide-react';
-import { formatGrade, formatPoints, quantity, studentSummary } from '../utils/seguimiento';
+import { emptyIndicatorStatus, formatGrade, formatPoints, quantity, studentSummary } from '../utils/seguimiento';
 
 function ReportParagraph({ text }) {
   const paragraph = useRef(null);
@@ -37,7 +37,7 @@ export default function ResultsSummary({ result, onReview }) {
     <div className="indicator-lead">
       <div className="individual-score">
         <h3 id="titulo-indicador"><GraduationCap size={23} aria-hidden="true"/>Indicador de egreso</h3>
-        {points === null ? <strong className="score-empty">Sin notas evaluables</strong> :
+        {points === null ? <strong className="score-empty">{emptyIndicatorStatus(result.coverage)}</strong> :
           <><div className="score-number" aria-live="polite" aria-atomic="true"><strong>{formatPoints(points)}</strong><span> de {formatPoints(maximum)}</span></div>
             <p>{territory.aporte === null ? 'puntos académicos evaluables' : 'puntos evaluables con residencia de origen'}</p></>}
         <button className="score-residence" type="button" onClick={() => onReview('residence')}><MapPin size={16} aria-hidden="true"/>
@@ -45,6 +45,12 @@ export default function ResultsSummary({ result, onReview }) {
       </div>
       <ReportParagraph key={paragraph} text={paragraph}/>
     </div>
+    {points === null && excluded.length > 0 && <div className="result-diagnosis">
+      <p>{result.coverage.withoutMatch > 0
+        ? 'Para calcular el indicador, selecciona la malla que corresponde al estudiante o usa un plan adicional con los códigos oficiales.'
+        : 'Revisa las notas, ponderaciones o secciones observadas en el archivo de origen.'}</p>
+      <button className="btn btn-secondary" type="button" onClick={() => onReview('audit')}>Ver motivos de exclusión</button>
+    </div>}
     <dl className="trajectory-facts">
       <div><dt><ClipboardList size={17} aria-hidden="true"/>Promedio de los intentos evaluados</dt>
         <dd>{attempts ? formatGrade(stats.averageGrade) : '—'} {attempts > 0 && <small>/ 7</small>}</dd>

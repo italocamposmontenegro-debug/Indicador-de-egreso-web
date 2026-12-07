@@ -512,3 +512,17 @@ test('La malla 2015 calcula el aporte solo con códigos catalogados y con notas 
   assert.equal(noMatch.components.criticality.withoutEvidence, true);
   assert.equal(noMatch.exitIndicator.maximum, 85);
 });
+
+test('El diagnóstico distingue notas de otros planes de intentos sin nota utilizable', async () => {
+  const { studentSummary } = await import('./src/utils/seguimiento.js');
+  const oldPlan = consult([row('ZZZZ9999', { NOTA:4.8 }), row('ZZZZ9998', { NOTA:5.2 })]);
+  assert.deepEqual(oldPlan.coverage, { total:2, included:0, withGrade:2, withoutMatch:2 });
+  assert.equal(oldPlan.exitIndicator.points,null);
+  assert.match(studentSummary(oldPlan),/2 intentos con notas válidas.*malla 2015/);
+  const unreadable = consult([row('KINE1032', { NOTA:'' })]);
+  assert.deepEqual(unreadable.coverage, { total:1, included:0, withGrade:0, withoutMatch:0 });
+  assert.match(studentSummary(unreadable),/1 intento.*revisión de las evaluaciones/);
+  const mixed = consult([row('KINE1032'),row('ZZZZ9999'),row('ZZZZ9998', { NOTA:'' })]);
+  assert.deepEqual(mixed.coverage,{ total:3,included:1,withGrade:2,withoutMatch:1 });
+  assert.equal(mixed.exitIndicator.points,84);
+});

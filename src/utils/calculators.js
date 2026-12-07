@@ -9,10 +9,12 @@ const termIndex = r => r.anio * 2 + r.semestre - 1;
 const clamp = value => Math.max(0, Math.min(1, value));
 const number = x => Number(x.toFixed(5)).toLocaleString('es-CL', { maximumFractionDigits: 5 });
 
+const validGrade = r => r.nota > 0 && r.nota <= 7 && !r.motivos?.length;
+
 function exclusion(r) {
   const reasons = [...(r.motivos ?? [])];
   if (!inPlan(r)) reasons.push(r.motivoMapeo || 'Sin mapeo curricular.');
-  if (inPlan(r) && !(r.nota > 0 && r.nota <= 7) && !reasons.length) reasons.push('Falta nota válida.');
+  if (inPlan(r) && !validGrade(r) && !reasons.length) reasons.push('Falta nota válida.');
   return reasons.join(' ');
 }
 
@@ -42,14 +44,29 @@ export function reconcileComponents(components, completeScope = true) {
   return { subtotal, totalScore: completeScope && entries.length === 7 && items.length > 0 && known.length === items.length ? subtotal : null };
 }
 
+export function evaluatePlanRecords(studentRecords) {
+  const records = [], excluded = [];
+  let withGrade = 0, withoutMatch = 0;
+  for (const registro of studentRecords) {
+    if (validGrade(registro)) {
+      withGrade++;
+      if (!inPlan(registro)) withoutMatch++;
+    }
+    const motivo = exclusion(registro);
+    if (motivo) excluded.push({ registro, motivo });
+    else records.push(registro);
+  }
+  const coverage = { total: studentRecords.length, included: records.length, withGrade, withoutMatch };
+  return { records, excluded, coverage };
+}
+
 export function calculateExitIndicatorWithAudit(studentRecords = [], criticality, plan = {}, demographic = {}) {
   const index = criticality instanceof Map ? criticality : criticalityIndex(criticality, !plan.id || plan.id === '2015');
-  const records = [], excluded = [];
-  for (const r of studentRecords) {
-    const motivo = exclusion(r);
-    if (motivo) excluded.push({ registro: r, motivo, criticidad: inPlan(r) ? index.get(courseKey(r)) ?? missingCriticality : null });
-    else records.push(r);
-  }
+  const { records, excluded: exclusions, coverage } = evaluatePlanRecords(studentRecords);
+  const excluded = exclusions.map(entry => ({
+    ...entry,
+    criticidad: inPlan(entry.registro) ? index.get(courseKey(entry.registro)) ?? missingCriticality : null
+  }));
   const groups = groupCourses(records, index);
   const manualCriticality = supportsManualCriticality(plan.id);
   const historicalCatalog = String(plan.id) === '2015';
@@ -139,7 +156,7 @@ export function calculateExitIndicatorWithAudit(studentRecords = [], criticality
     maximum: academicIndicator.points === null ? 0 : academicIndicator.maximum + (residenceValue === null ? 0 : 5)
   };
   const trajectory = summarizeTrajectory(studentRecords.filter(dateKnown).map(termIndex), studentRecords.length, groups, plan);
-  return { components, totalScore, subtotal, subtotalAcademico, academicIndicator, exitIndicator, trajectory, afectadosNrc, level, malla: plan.id, stats, excluded, courseBreakdown: groups,
+  return { components, totalScore, subtotal, subtotalAcademico, academicIndicator, exitIndicator, trajectory, afectadosNrc, level, malla: plan.id, stats, coverage, excluded, courseBreakdown: groups,
     audit: { approvalRate: { rate: components.approvalRate.value }, repetition: { value: components.repetition.value } } };
 }
 

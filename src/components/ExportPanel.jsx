@@ -5,7 +5,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { formatPoints } from '../utils/seguimiento.js';
+import { emptyIndicatorStatus, formatPoints } from '../utils/seguimiento.js';
 import { buildDraft } from '../utils/informe.js';
 import { Copy, FileText, Check } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -28,7 +28,7 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
 
     const { components, exitIndicator } = indicatorResult;
 
-    const scoreText = exitIndicator.points === null ? 'Sin notas evaluables' : formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum);
+    const scoreText = exitIndicator.points === null ? emptyIndicatorStatus(indicatorResult.coverage) : formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum);
     const scoreHeading = exitIndicator.points === null ? scoreText : scoreText + ' puntos evaluables';
     const componentText = comp => comp.weight === 0 ? 'No aplica' : comp.withoutEvidence ? 'Sin evidencia' : comp.value === null ? 'Pendiente' : formatPoints(comp.value * 100) + '%';
     const contributionText = comp => comp.weight === 0 || comp.withoutEvidence ? '—' : comp.aporte === null ? 'Pendiente' : formatPoints(comp.aporte) + ' pts';

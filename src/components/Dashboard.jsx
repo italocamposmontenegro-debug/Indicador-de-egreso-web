@@ -3,7 +3,7 @@ import { BarChart3, ChevronDown, ListChecks, MapPin, MessagesSquare, BookOpenChe
 import CriticalCourses from './CriticalCourses';
 import { supportsManualCriticality } from '../utils/criticality';
 import ResultsSummary from './ResultsSummary';
-import { formatPoints } from '../utils/seguimiento';
+import { emptyIndicatorStatus, formatPoints } from '../utils/seguimiento';
 import { areaNames, territorySource } from '../utils/residencia';
 import ScoreCard from './ScoreCard';
 import RadarChart from './RadarChart';
@@ -113,7 +113,7 @@ export default function Dashboard({ studentRecords, criticalityData, onCriticali
             <button type="button" className="btn btn-secondary" key={label} aria-pressed={v === null ? residence.fuente !== 'Manual' : residence.fuente === 'Manual' && residence.dentro === v}
               onClick={() => setResidence(v)}>{label}</button>)}
         </fieldset>
-        <p aria-live="polite"><strong>Indicador de egreso · {result.exitIndicator.points === null ? 'Sin notas evaluables' : formatPoints(result.exitIndicator.points) + ' de ' + formatPoints(result.exitIndicator.maximum) + ' puntos'}</strong><br/>{components.demographic.operation} · Fuente {residence.fuente}</p>
+        <p aria-live="polite"><strong>Indicador de egreso · {result.exitIndicator.points === null ? emptyIndicatorStatus(result.coverage) : formatPoints(result.exitIndicator.points) + ' de ' + formatPoints(result.exitIndicator.maximum) + ' puntos'}</strong><br/>{components.demographic.operation} · Fuente {residence.fuente}</p>
         <details className="secondary-details"><summary>Ver datos del archivo</summary>
           <p>{automatic.estado} · {automatic.motivo}</p><p>Ciudad y región de origen · {origin.ciudad || origin.motivo || origin.estado} {origin.region}</p>
         </details>

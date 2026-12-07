@@ -193,6 +193,7 @@ function App() {
             <div className="tab-content fade-in">
               <StudentSearch
                 gradesData={gradesData}
+                curriculumData={curriculumData}
                 onStudentSelect={handleStudentSelect}
               />
             </div>

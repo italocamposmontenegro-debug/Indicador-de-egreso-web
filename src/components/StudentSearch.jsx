@@ -1,8 +1,11 @@
 import { useState, useMemo } from 'react';
 import { Search, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { evaluatePlanRecords } from '../utils/calculators';
+import { enrichGradesWithTraza } from '../utils/mallaIndex';
+import { quantity } from '../utils/seguimiento';
 import { getStudentRecords, normalizeRut } from '../utils/parsers';
 
-export default function StudentSearch({ gradesData, onStudentSelect }) {
+export default function StudentSearch({ gradesData, curriculumData, onStudentSelect }) {
     const [rut, setRut] = useState('');
     const [searchResult, setSearchResult] = useState(null);
     const [showAllStudents, setShowAllStudents] = useState(false);
@@ -22,8 +25,7 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
                 statsMap.set(record.rut, {
                     rut: record.rut,
                     courses: new Set(),
-                    grades: [],
-                    approvedCount: 0
+                    grades: []
                 });
             }
 
@@ -38,9 +40,6 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
                 stats.grades.push(record.nota);
             }
 
-            if (record.nota >= 4.0) {
-                stats.approvedCount++;
-            }
         });
 
         return Array.from(statsMap.values()).map(s => ({
@@ -124,7 +123,6 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
 
         setSearchResult({
             success: true,
-            count: records.length,
             id: normalizeRut(searchRut)
         });
     };
@@ -134,6 +132,12 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
 
         onStudentSelect(searchResult.id);
     };
+
+    const scope = useMemo(() => {
+        if (!searchResult?.success) return null;
+        const records = getStudentRecords(gradesData, searchResult.id);
+        return evaluatePlanRecords(enrichGradesWithTraza(records, curriculumData)).coverage;
+    }, [gradesData, curriculumData, searchResult]);
 
     const sortIcon = column => {
         if (sortColumn !== column) return null;
@@ -173,14 +177,15 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
                 </div>
 
                 {searchResult && (
-                    <div className={`search-result ${searchResult.error ? 'error' : 'success'}`}>
+                    <div role="status" className={`search-result ${searchResult.error ? 'error' : 'success'}`}>
                         {searchResult.error ? (
                             <p>{searchResult.error}</p>
                         ) : (
-                            <p>
-                                ✓ Encontrados <strong>{searchResult.count}</strong> registros
-
-                            </p>
+                            <>
+                                <p>Historial cargado <strong>{quantity(scope.total, 'intento', 'intentos')}</strong>, {scope.withGrade} con nota válida.</p>
+                                <p>Para el indicador de la malla {curriculumData.id} se {scope.included === 1 ? 'puede incluir' : 'pueden incluir'} <strong>{quantity(scope.included, 'intento', 'intentos')}</strong>.</p>
+                                {scope.withoutMatch > 0 && <p>{quantity(scope.withoutMatch, 'intento con nota válida queda', 'intentos con notas válidas quedan')} fuera por falta de correspondencia con esta malla.</p>}
+                            </>
                         )}
                     </div>
                 )}
@@ -189,7 +194,7 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
             {searchResult?.success && (
                 <div className="demographic-form">
                     <button onClick={handleCalculate} className="btn btn-primary btn-lg calculate-action">
-                        Calcular Indicador de Egreso
+                        {scope.included ? 'Calcular Indicador de Egreso' : 'Ver diagnóstico del cálculo'}
                     </button>
                 </div>
             )}
@@ -210,10 +215,10 @@ export default function StudentSearch({ gradesData, onStudentSelect }) {
                                         RUT {sortIcon('rut')}
                                     </th>
                                     <th onClick={() => handleSort('courses')} className="sortable">
-                                        Cursos {sortIcon('courses')}
+                                        Asignaturas del historial {sortIcon('courses')}
                                     </th>
                                     <th onClick={() => handleSort('grade')} className="sortable">
-                                        Promedio parcial {sortIcon('grade')}
+                                        Promedio del historial {sortIcon('grade')}
                                     </th>
                                 </tr>
                             </thead>
