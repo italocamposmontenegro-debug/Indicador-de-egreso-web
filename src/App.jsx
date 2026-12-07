@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { GraduationCap, Database, BarChart3, Sun, Moon } from 'lucide-react';
 import FileUpload from './components/FileUpload';
 import StudentSearch from './components/StudentSearch';
@@ -32,11 +32,19 @@ function App() {
   const automatic = automaticResidence(getStudentRecords(origins ?? [], studentRut), origins !== null);
   const residence = effectiveResidence(automatic, manualResidence.get(studentRut));
   const [activeTab, setActiveTab] = useState('upload');
+  const previousTab = useRef(activeTab);
   const [theme, setTheme] = useState('dark');
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (previousTab.current === activeTab) return;
+    previousTab.current = activeTab;
+    document.getElementById('current-stage')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeTab]);
 
   const toggleTheme = () => {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
@@ -131,7 +139,7 @@ function App() {
             </div>
           </div>
 
-          <nav className="header-nav">
+          <nav className="header-nav" aria-label="Pasos de la consulta">
             <button
               className="nav-tab"
               onClick={toggleTheme}
@@ -142,6 +150,7 @@ function App() {
             <div className="nav-divider" style={{ width: '1px', background: 'var(--border-color)', margin: '0 8px' }}></div>
             <button
               className={`nav-tab ${activeTab === 'upload' ? 'active' : ''}`}
+              aria-current={activeTab === 'upload' ? 'step' : undefined}
               onClick={() => setActiveTab('upload')}
             >
               <Database size={18} />
@@ -149,6 +158,7 @@ function App() {
             </button>
             <button
               className={`nav-tab ${activeTab === 'search' ? 'active' : ''}`}
+              aria-current={activeTab === 'search' ? 'step' : undefined}
               onClick={() => setActiveTab('search')}
               disabled={gradesData.length === 0}
             >
@@ -157,6 +167,7 @@ function App() {
             </button>
             <button
               className={`nav-tab ${activeTab === 'results' ? 'active' : ''}`}
+              aria-current={activeTab === 'results' ? 'step' : undefined}
               onClick={() => setActiveTab('results')}
               disabled={!studentRut}
             >
@@ -166,7 +177,7 @@ function App() {
           </nav>
 
           {(gradesData.length > 0 || Object.keys(loadedFiles).length > 0) && (
-            <button className="btn btn-ghost" onClick={handleReset}>
+            <button className="btn btn-ghost" onClick={handleReset} title="Borra los archivos y ajustes de esta sesión">
               Reiniciar
             </button>
           )}
@@ -198,7 +209,7 @@ function App() {
                     className="btn btn-primary"
                     onClick={() => setActiveTab('search')}
                   >
-                    Continuar a Consulta
+                    Continuar a consulta
                   </button>
                 </div>
               )}

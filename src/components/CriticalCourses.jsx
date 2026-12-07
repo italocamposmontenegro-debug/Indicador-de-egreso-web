@@ -41,9 +41,12 @@ export default function CriticalCourses({ plan, index, groups, metric, onChange 
   };
 
   return <div className="critical-courses">
-    <p>{manual
-      ? 'Selecciona una asignatura de esta malla y el nivel que defina Dirección. La selección se aplica a las consultas de esta malla durante la sesión.'
-      : 'El catálogo predeterminado de la malla 2015 ya está incorporado al indicador. El aporte se calcula con los ramos del catálogo que tienen notas evaluables para este estudiante.'}</p>
+    <div className="section-help">
+      <p>Una asignatura crítica tiene un peso especial en el indicador con malla. El conjunto puede aportar hasta 10 puntos si el estudiante tiene notas válidas en esos ramos.</p>
+      <p>{manual
+        ? 'Elige un ramo, selecciona el nivel acordado por Dirección y pulsa Agregar asignatura. Puedes editar su nivel o quitarlo de la lista. La selección se aplica a las consultas de esta malla durante la sesión.'
+        : 'La malla 2015 ya trae su lista de ramos críticos. Aquí puedes ver cuáles tienen notas válidas para este estudiante.'}</p>
+    </div>
     {manual && <form className="critical-form" onSubmit={save}>
       <div><label htmlFor="critical-course">Asignatura</label>
         <select id="critical-course" ref={courseSelect} value={code} onChange={event => choose(event.target.value)} required>
@@ -65,11 +68,11 @@ export default function CriticalCourses({ plan, index, groups, metric, onChange 
       </button>
     </form>}
     {manual && <p className="critical-status" role="status">{status}</p>}
-    <p className="critical-score"><strong>Aporte de criticidad</strong> · {metric.weight === 0 ? 'Sin ponderación en esta consulta' :
+    <p className="critical-score"><strong>Aporte de criticidad</strong> · {metric.weight === 0 ? 'Sin aporte en esta consulta' :
       metric.withoutEvidence ? 'Sin ramos catalogados con notas evaluables' : formatPoints(metric.aporte) + ' de 10 puntos'}</p>
     {manual && metric.weight === 0 && <p>{listed.length
       ? 'Las asignaturas seleccionadas aún no tienen notas evaluables para este estudiante.'
-      : 'Selecciona una asignatura con notas evaluables para incorporar su nivel.'}</p>}
+      : 'Usa esta lista cuando Dirección haya definido los ramos críticos de esta malla.'}</p>}
     {withoutLevel.length > 0 && <details className="secondary-details critical-audit">
       <summary>Asignaturas con notas fuera del cálculo de criticidad ({withoutLevel.length})</summary>
       <ul>{withoutLevel.map(group => <li key={group.codigo}>{group.codigo} · {group.asignatura}</li>)}</ul>

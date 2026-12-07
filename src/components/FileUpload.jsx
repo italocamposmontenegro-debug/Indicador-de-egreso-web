@@ -58,10 +58,12 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
 
     return (
         <div className="file-upload-container">
-            <h2 className="section-title">
+            <h2 className="section-title" id="current-stage" tabIndex={-1}>
                 <Upload size={24} />
-                Carga de Archivos
+                Carga de notas
             </h2>
+
+            <p className="flow-help">Empieza con el Excel consolidado de notas de Kinesiología. Luego podrás buscar a un estudiante por su RUT.</p>
 
             <div
                 className={`dropzone ${dragActive ? 'active' : ''}`}
@@ -69,7 +71,7 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
-                role="button" tabIndex={0} aria-label="Seleccionar archivos"
+                role="button" tabIndex={0} aria-label="Seleccionar archivo de notas o catálogo"
                 onKeyDown={e => { if (e.target === e.currentTarget && ['Enter', ' '].includes(e.key)) { e.preventDefault(); handleClick(); } }}
                 onClick={handleClick}
             >
@@ -96,7 +98,7 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
 
             <details className="input-details">
                 <summary>Agregar Excel sociodemográfico (opcional)</summary>
-                <p>El cruce usa el RUT. Para la residencia de origen se usa «CIUDAD ORIGEN» o «COMUNA DE ORIGEN». También puedes indicarla en los resultados de cada estudiante.</p>
+                <p>Si tienes este Excel, úsalo para completar la residencia de origen de los estudiantes. Se busca por RUT en la columna «CIUDAD ORIGEN» o «COMUNA DE ORIGEN». También puedes indicarla al revisar el resultado de cada estudiante.</p>
                 <input id="archivo-sociodemografico" aria-label="Excel sociodemográfico (opcional)" type="file" accept=".xlsx,.xls" onChange={e => {
                     const files = Array.from(e.target.files);
                     e.target.value = '';
@@ -104,7 +106,7 @@ export default function FileUpload({ onDataLoaded, loadedFiles }) {
                 }}/>
             </details>
             {errors.length > 0 && (
-                <div className="upload-errors">
+                <div className="upload-errors" role="alert">
                     {errors.map((err, idx) => (
                         <div key={idx} className="error-item">
                             <AlertCircle size={16} />

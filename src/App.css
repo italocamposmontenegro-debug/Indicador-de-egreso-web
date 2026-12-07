@@ -1637,3 +1637,14 @@ body::before {
 .base-breakdown { margin-top: .45rem; }
 .base-breakdown > div { display: flex; flex-wrap: wrap; gap: .2rem .65rem; margin: .3rem 0; }
 .base-breakdown dd { font-weight: 700; }
+
+.flow-help { color: var(--text-secondary); margin: -.35rem 0 1rem; max-width: 68ch; }
+.section-help { color: var(--text-secondary); font-size: .95rem; margin-block: .4rem .75rem; max-width: 85ch; }
+.section-help p + p { margin-top: .35rem; }
+.report-copy-help { color: var(--text-secondary); font-size: .9rem; margin: 0 0 .4rem; }
+.individual-score .score-help { max-width: 34ch; color: #e0f7ef; line-height: 1.35; }
+.curriculum-help { color: var(--text-secondary); }
+.review-label { flex: 1; min-width: 0; }
+.review-hint { display: block; color: var(--text-secondary); font-size: .88rem; line-height: 1.25; font-weight: 400; margin-top: .2rem; }
+.review-toggle .review-chevron { margin-inline-start: auto; }
+.residence-options button:disabled { opacity: .55; cursor: default; }

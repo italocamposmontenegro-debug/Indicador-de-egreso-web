@@ -308,9 +308,10 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
         <div className="export-panel">
             <h3 className="subsection-title">
                 <FileText size={20} />
-                Exportar Resultados
+                Preparar el informe
             </h3>
 
+            <p className="section-help">Puedes revisar el borrador y ajustar las recomendaciones antes de copiar el informe completo o descargarlo en PDF.</p>
             <details className="draft-review">
                 <summary>Revisar borrador del informe curricular</summary>
                 {draft.sections.map(section => <section key={section.title}>
@@ -318,7 +319,7 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
                     <ul>{section.lines.map((line,i) => <li key={i}>{line}</li>)}</ul>
                 </section>)}
                 <label htmlFor="recomendaciones-informe">Recomendaciones para revisión de Dirección</label>
-                <p id="ayuda-borrador">Puedes editarlas antes de copiar o descargar. La edición se conserva mientras mantengas abierta esta consulta con los mismos resultados.</p>
+                <p id="ayuda-borrador">Escribe aquí las recomendaciones que quieras incluir en esta versión del informe.</p>
                 <textarea id="recomendaciones-informe" aria-describedby="ayuda-borrador" rows={5}
                     value={recommendations} onChange={event => setRecommendations(event.target.value)}/>
             </details>
@@ -329,7 +330,7 @@ function DraftExport({ indicatorResult, studentRut, draft }) {
                     onClick={handleCopyToClipboard}
                 >
                     {copied ? <Check size={18} /> : <Copy size={18} />}
-                    {copied ? 'Copiado!' : 'Copiar al Portapapeles'}
+                    {copied ? 'Informe copiado' : 'Copiar informe completo'}
                 </button>
 
                 <button

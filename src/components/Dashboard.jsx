@@ -77,12 +77,16 @@ function MetricAudit({ item, plan, groups, metric, criticalityApplicable }) {
   </section>;
 }
 
-function DetailSection({ id, title, icon, meta, expanded, onToggle, children }) {
+function DetailSection({ id, title, hint, icon, meta, expanded, onToggle, children }) {
   return <section className={'review-section ' + (expanded ? 'expanded' : '')} aria-labelledby={'toggle-' + id}>
     <h3><button type="button" className="review-toggle" id={'toggle-' + id} onClick={onToggle}
-      aria-expanded={expanded} aria-controls={'section-' + id}>
-      {icon}<span>{title}</span>
-      <small>{meta}</small><ChevronDown className="review-chevron" size={17} aria-hidden="true"/>
+      aria-expanded={expanded} aria-controls={'section-' + id}
+      aria-labelledby={'label-' + id} aria-describedby={(hint ? 'hint-' + id : '') + (meta ? ' status-' + id : '')}>
+      {icon}<span className="review-label">
+        <span id={'label-' + id}>{title}</span>
+        {hint && <span id={'hint-' + id} className="review-hint">{hint}</span>}
+      </span>
+      {meta && <small id={'status-' + id}>{meta}</small>}<ChevronDown className="review-chevron" size={17} aria-hidden="true"/>
     </button></h3>
     <div id={'section-' + id} className="review-content" hidden={!expanded}>{expanded && children}</div>
   </section>;
@@ -103,51 +107,54 @@ export default function Dashboard({ studentRecords, criticalityData, onCriticali
   };
   return <div className="dashboard results-page">
     <header className="results-heading">
-      <h2>Seguimiento individual</h2>
+      <h2 id="current-stage" tabIndex={-1}>Seguimiento individual</h2>
       <p>Estudiante <strong>{studentRut}</strong><span aria-hidden="true"> / </span>Malla {result.malla}</p>
     </header>
     <ResultsSummary key={studentRut + result.malla} result={result} onReview={review}/>
     <div className="review-list" aria-label="Detalles de la consulta">
-      <DetailSection id="residence" title="Residencia de origen" icon={<MapPin aria-hidden="true" size={19}/>}
+      <DetailSection id="residence" title="Residencia de origen" hint="Confirma si el lugar de origen está dentro del Gran Valparaíso." icon={<MapPin aria-hidden="true" size={19}/>}
         meta={residence.dentro === null ? 'Por indicar' : (residence.dentro ? 'Dentro' : 'Fuera') + ' · ' + residence.fuente} expanded={section === 'residence'} onToggle={() => toggle('residence')}>
+        <p className="section-help">Usa la residencia de origen que figure en el Excel o que puedas confirmar. Dentro del Gran Valparaíso aporta 5 puntos. Fuera aporta 0. Si el dato está pendiente, puedes seguir revisando el resultado académico.</p>
         <fieldset className="residence-options"><legend>¿La residencia de origen pertenece al Gran Valparaíso?</legend>
-          {[[true,'Sí, dentro del Gran Valparaíso'], [false,'No, fuera del Gran Valparaíso'], [null,'Volver al dato del Excel']].map(([v,label]) =>
+          {[[true,'Sí, dentro del Gran Valparaíso'], [false,'No, fuera del Gran Valparaíso'], [null, automatic.fuente === 'Excel' ? 'Volver al dato del Excel' : 'Quitar selección manual']].map(([v,label]) =>
             <button type="button" className="btn btn-secondary" key={label} aria-pressed={v === null ? residence.fuente !== 'Manual' : residence.fuente === 'Manual' && residence.dentro === v}
-              onClick={() => setResidence(v)}>{label}</button>)}
+              disabled={v === null && residence.fuente !== 'Manual'} onClick={() => setResidence(v)}>{label}</button>)}
         </fieldset>
-        <p aria-live="polite"><strong>Indicador base · {result.history.indicator.points === null ? emptyIndicatorStatus(result.coverage) : formatPoints(result.history.indicator.points) + ' de ' + formatPoints(result.history.indicator.maximum) + ' puntos'}</strong><br/>{components.demographic.operation} · Fuente {residence.fuente}</p>
+        <p aria-live="polite"><strong>Indicador base · {result.history.indicator.points === null ? emptyIndicatorStatus(result.coverage) : formatPoints(result.history.indicator.points) + ' de ' + formatPoints(result.history.indicator.maximum) + ' puntos'}</strong><br/>{residence.dentro === null ? 'Residencia pendiente. ' + residence.motivo : 'Aporte por residencia: ' + components.demographic.aporte + ' puntos. Fuente: ' + residence.fuente + '.'}</p>
         <details className="secondary-details"><summary>Ver datos del archivo</summary>
           <p>{automatic.estado} · {automatic.motivo}</p><p>Ciudad y región de origen · {origin.ciudad || origin.motivo || origin.estado} {origin.region}</p>
         </details>
       </DetailSection>
-      {result.curriculumMatches.length > 0 && <DetailSection id="course-matches" title="Correspondencias de asignaturas" icon={<Link2 aria-hidden="true" size={19}/>}
-        meta={result.curriculumMatches.filter(r => r.mapping.status === 'sugerida').length + ' por revisar'}
+      {result.curriculumMatches.length > 0 && <DetailSection id="course-matches" title="Correspondencias de asignaturas" hint="Revisa si un ramo del archivo es el mismo que uno de la malla." icon={<Link2 aria-hidden="true" size={19}/>}
+        meta={result.curriculumMatches.some(r => r.mapping.status === 'sugerida') ? 'Sugerencias disponibles' : undefined}
         expanded={section === 'course-matches'} onToggle={() => toggle('course-matches')}>
         <CourseMappings records={result.curriculumMatches} onChange={onCourseConfirmation}/>
       </DetailSection>}
-      {(manualCriticality || result.malla === '2015') && <DetailSection id="critical-courses" title="Asignaturas críticas" icon={<BookOpenCheck aria-hidden="true" size={19}/>}
+      {(manualCriticality || result.malla === '2015') && <DetailSection id="critical-courses" title="Asignaturas críticas" hint="Consulta los ramos con peso especial en el indicador de la malla." icon={<BookOpenCheck aria-hidden="true" size={19}/>}
         meta={manualCriticality ? 'Selección manual' : 'Catálogo incluido'}
         expanded={section === 'critical-courses'} onToggle={() => toggle('critical-courses')}>
         <CriticalCourses key={result.malla} plan={curriculumData} index={criticalityData} groups={courseBreakdown}
           metric={components.criticality} onChange={onCriticalityChange}/>
       </DetailSection>}
-      <DetailSection id="metrics" title="Desglose de indicadores" icon={<BarChart3 aria-hidden="true" size={19}/>}
+      <DetailSection id="metrics" title="Desglose del indicador con malla" hint="Consulta cuántos puntos aporta cada parte del cálculo." icon={<BarChart3 aria-hidden="true" size={19}/>}
         expanded={section === 'metrics'} onToggle={() => toggle('metrics')}>
+        <p className="section-help">Abre un componente para ver qué datos usó, su fórmula y el aporte al puntaje.</p>
         <div className="metric-list">{Object.entries(components).map(([id,c]) => <div key={id}>
           <ScoreCard component={c} expanded={metric===id} onClick={() => setMetric(metric===id ? null : id)}/>
           {metric === id && <MetricAudit item={c} metric={id} plan={curriculumData} groups={courseBreakdown} criticalityApplicable={components.criticality.weight > 0}/>}
         </div>)}</div>
         <details className="secondary-details"><summary>Ver gráfico de los componentes</summary><RadarChart components={components}/></details>
       </DetailSection>
-      <DetailSection id="audit" title="Auditoría por asignatura" icon={<ListChecks aria-hidden="true" size={19}/>}
+      <DetailSection id="audit" title="Revisar notas por asignatura" hint="Encuentra las notas del Excel y el motivo de cada exclusión." icon={<ListChecks aria-hidden="true" size={19}/>}
         expanded={section === 'audit'} onToggle={() => toggle('audit')}>
+        <p className="section-help">Abre un intento para ver de qué fila salió la nota. «Oportunidad» es el número de intento y «NRC» identifica la sección.</p>
         {excluded.length > 0 && <div className="audit-exclusions"><h4>Intentos fuera del cálculo curricular ({excluded.length})</h4>
-          {result.afectadosNrc.length > 0 && <p>Hay varias secciones para una misma oportunidad. El subtotal usa los intentos admisibles. Indicadores con registros en revisión por NRC · {result.afectadosNrc.join(', ')}.</p>}
+          {result.afectadosNrc.length > 0 && <p>Hay más de una sección para el mismo intento. Revisa sus notas en el Excel. Componentes afectados · {result.afectadosNrc.join(', ')}.</p>}
           {excluded.map(({registro,motivo},i) => <RecordDetail key={i} record={registro} reason={motivo}/>)}</div>}
         <h4>Asignaturas con notas incluidas ({courseBreakdown.length})</h4>
         {courseBreakdown.length > 0 && <CourseTable groups={courseBreakdown} plan={curriculumData} criticalityApplicable={components.criticality.weight > 0} showAttempts/>}
       </DetailSection>
-      {totalScore !== null && <DetailSection id="advice" title="Recomendaciones de seguimiento" icon={<MessagesSquare aria-hidden="true" size={19}/>}
+      {totalScore !== null && <DetailSection id="advice" title="Recomendaciones de seguimiento" hint="Consulta ideas de apoyo para revisar con el estudiante." icon={<MessagesSquare aria-hidden="true" size={19}/>}
         expanded={section === 'advice'} onToggle={() => toggle('advice')}>
         <RecommendationPanel recommendations={generateRecommendations(result, studentRecords)}/>
       </DetailSection>}

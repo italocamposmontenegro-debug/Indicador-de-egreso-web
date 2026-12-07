@@ -146,10 +146,12 @@ export default function StudentSearch({ gradesData, curriculumData, planConfirma
 
     return (
         <div className="student-search-container">
-            <h2 className="section-title">
+            <h2 className="section-title" id="current-stage" tabIndex={-1}>
                 <Search size={24} />
-                Consulta de Estudiante
+                Buscar a un estudiante
             </h2>
+
+            <p className="flow-help">Elige la malla del estudiante en el selector de arriba y busca su RUT. Un intento es cada vez que cursó una asignatura.</p>
 
             <form className="search-form" onSubmit={e => { e.preventDefault(); handleSearch(); }}>
                 <div className="search-input-group">
@@ -182,9 +184,9 @@ export default function StudentSearch({ gradesData, curriculumData, planConfirma
                             <p>{searchResult.error}</p>
                         ) : (
                             <>
-                                <p>Historial cargado <strong>{quantity(scope.total, 'intento', 'intentos')}</strong>, {scope.withGrade} con nota válida para el indicador base.</p>
-                                <p>Para el cálculo curricular de la malla {curriculumData.id} se {scope.included === 1 ? 'puede incluir' : 'pueden incluir'} <strong>{quantity(scope.included, 'intento', 'intentos')}</strong>.</p>
-                                {scope.withoutMatch > 0 && <p>{quantity(scope.withoutMatch, 'intento con nota válida queda', 'intentos con notas válidas quedan')} fuera del cálculo curricular hasta confirmar su correspondencia.</p>}
+                                <p><strong>Historial de notas.</strong> {quantity(scope.withGrade, 'intento con nota válida', 'intentos con notas válidas')} de {scope.total}.</p>
+                                <p><strong>Malla {curriculumData.id}.</strong> {quantity(scope.included, 'intento con nota válida corresponde', 'intentos con notas válidas corresponden')} al plan seleccionado.</p>
+                                {scope.withoutMatch > 0 && <p>En Resultados puedes revisar qué asignaturas falta vincular a la malla.</p>}
                             </>
                         )}
                     </div>
@@ -194,7 +196,7 @@ export default function StudentSearch({ gradesData, curriculumData, planConfirma
             {searchResult?.success && (
                 <div className="demographic-form">
                     <button onClick={handleCalculate} className="btn btn-primary btn-lg calculate-action">
-                        {scope.withGrade ? 'Calcular Indicador de Egreso' : 'Ver diagnóstico del cálculo'}
+                        {scope.withGrade ? 'Ver resultados' : 'Revisar por qué no hay puntaje'}
                     </button>
                 </div>
             )}

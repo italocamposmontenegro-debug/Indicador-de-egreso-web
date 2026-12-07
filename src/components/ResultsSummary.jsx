@@ -21,7 +21,8 @@ function ReportParagraph({ text }) {
   return <div className="report-paragraph">
     <h3><ClipboardList size={19} aria-hidden="true"/>Resumen para el informe</h3>
     <p ref={paragraph} className="report-prose">{text}</p>
-    <div className="copy-tools"><button type="button" onClick={copy}><Copy size={15} aria-hidden="true"/>Copiar resumen</button>
+    <p className="report-copy-help" id="report-copy-help">Copia este párrafo para pegarlo en el informe del estudiante.</p>
+    <div className="copy-tools"><button type="button" onClick={copy} aria-describedby="report-copy-help"><Copy size={15} aria-hidden="true"/>Copiar resumen</button>
       <span role="status">{message}</span></div>
   </div>;
 }
@@ -41,7 +42,8 @@ export default function ResultsSummary({ result, onReview }) {
         <h3 id="titulo-indicador"><GraduationCap size={23} aria-hidden="true"/>Indicador base del historial</h3>
         {points === null ? <strong className="score-empty">{emptyIndicatorStatus(result.coverage)}</strong> :
           <><div className="score-number" aria-live="polite" aria-atomic="true"><strong>{formatPoints(points)}</strong><span> de {formatPoints(maximum)}</span></div>
-            <p>{territory.aporte === null ? 'puntos académicos del historial' : 'puntos evaluables con residencia de origen'}</p></>}
+            <p>{territory.aporte === null ? 'puntos académicos evaluables' : 'puntos evaluables con residencia de origen'}</p></>}
+        <p className="score-help">Usa todas las notas válidas del historial, sea cual sea la malla seleccionada.</p>
         <button className="score-residence" type="button" onClick={() => onReview('residence')}><MapPin size={16} aria-hidden="true"/>
           {territory.aporte === null ? 'Indicar residencia de origen' : 'Cambiar residencia de origen'}</button>
       </div>
@@ -51,12 +53,12 @@ export default function ResultsSummary({ result, onReview }) {
       <p>{result.coverage.withoutMatch > 0
         ? 'Para calcular el indicador, selecciona la malla que corresponde al estudiante o usa un plan adicional con los códigos oficiales.'
         : 'Revisa las notas, ponderaciones o secciones observadas en el archivo de origen.'}</p>
-      <button className="btn btn-secondary" type="button" onClick={() => onReview('audit')}>Ver motivos de exclusión</button>
+      <button className="btn btn-secondary" type="button" onClick={() => onReview('audit')}>Ver por qué faltan notas o registros</button>
     </div>}
     {points !== null && <div className="result-diagnosis curriculum-line">
       <p><strong>Indicador con malla {result.malla}</strong> · {exitIndicator.points === null ? 'Por confirmar correspondencias' :
         formatPoints(exitIndicator.points) + ' de ' + formatPoints(exitIndicator.maximum) + ' puntos'}<br/>
-        {quantity(coverage.included, 'intento evaluable', 'intentos evaluables')} de {coverage.withGrade} con nota válida en el historial.</p>
+        <span className="curriculum-help">Muestra el resultado de los ramos vinculados al plan elegido. Incluye {coverage.included} de {quantity(coverage.withGrade, 'intento', 'intentos')} con nota válida.</span></p>
       {curriculumMatches.length > 0 && <button className="btn mapping-action" type="button" onClick={() => onReview('course-matches')}>
         {candidates > 0 ? 'Revisar coincidencias por nombre (' + candidates + ')' : 'Ver correspondencias'}
       </button>}
@@ -65,24 +67,24 @@ export default function ResultsSummary({ result, onReview }) {
       <div><dt><ClipboardList size={17} aria-hidden="true"/>Promedio del historial</dt>
         <dd>{history.attempts ? formatGrade(history.averageGrade) : '—'} {history.attempts > 0 && <small>/ 7</small>}</dd>
         <dd className="fact-caption">{quantity(history.attempts,'intento','intentos')} en {quantity(history.totalCourses,'asignatura','asignaturas')} del historial</dd></div>
-      <div><dt><CalendarDays size={17} aria-hidden="true"/>Tiempo entre registros</dt>
+      <div><dt><CalendarDays size={17} aria-hidden="true"/>Tiempo que cubren las notas</dt>
         <dd>{trajectory.elapsed ?? '—'} {trajectory.elapsed && <small>{trajectory.elapsed === 1 ? 'semestre' : 'semestres'}</small>}</dd>
         <dd className="fact-caption">{trajectory.first ? 'Del ' + trajectory.first + ' al ' + trajectory.last : 'Sin períodos ordinarios identificados'}</dd></div>
       <div><dt><BookOpen size={17} aria-hidden="true"/>Semestres con todos sus ramos en 4,0 o más</dt>
-        <dd>{trajectory.covered ?? '—'} <small>de {trajectory.planTerms}</small></dd>
-        <dd className="fact-caption">Estimación con notas parciales de la malla {result.malla}</dd></div>
+        <dd>{trajectory.covered === null ? <small>Por revisar</small> : <>{trajectory.covered} <small>de {trajectory.planTerms}</small></>}</dd>
+        <dd className="fact-caption">{trajectory.covered === null ? 'Faltan notas vinculadas a la malla.' : 'Estimación con notas parciales. La aprobación se confirma en actas.'}</dd></div>
     </dl>
     {trajectory.overSevenYears && <p className="duration-notice"><Info size={18} aria-hidden="true"/><span><strong>El historial abarca más de siete años.</strong> Dirección puede revisar los períodos de matrícula e interrupción para evaluar la titulación oportuna.</span></p>}
     <details className="indicator-detail">
       <summary>Cómo se calculó el indicador base</summary>
-      <p>Usa las notas válidas del historial con los mismos pesos en cualquier malla. La repetición se agrupa por código de origen. La escala base suma hasta 75 puntos académicos y 5 por residencia de origen.</p>
+      <p>El número de la izquierda indica los puntos obtenidos. El de la derecha indica el máximo que se pudo evaluar con los datos disponibles. La escala base suma hasta 75 puntos académicos y 5 por residencia de origen.</p>
       <dl className="base-breakdown">{Object.values(history.components).map(item => <div key={item.label}>
         <dt>{item.label}</dt><dd>{item.aporte === null ? 'Sin datos' : formatPoints(item.aporte) + ' de ' + formatPoints(item.weight * 100) + ' puntos'}</dd>
       </div>)}</dl>
     </details>
     <details className="indicator-detail">
       <summary>Cómo se calculó el indicador con malla</summary>
-      <p>Se suman los aportes académicos que pueden calcularse con los intentos registrados en la malla seleccionada. El máximo suma los pesos de esos mismos componentes. Las asignaturas aún sin cursar quedan fuera del promedio. La escala académica completa tiene 95 puntos. Cuando se conoce la residencia de origen, se incorporan sus 5 puntos posibles al máximo. Dentro del Gran Valparaíso aporta 5 y fuera aporta 0.</p>
+      <p>Este indicador usa los ramos con notas válidas que se reconocen en la malla. El número de la derecha indica el máximo que se pudo evaluar. El tope es de 95 puntos académicos más 5 por residencia de origen.</p>
       {components.criticality.withoutEvidence && <p><strong>Criticidad.</strong> El estudiante aún no tiene notas evaluables en ramos del catálogo de 2015. Esos 10 puntos quedan fuera del máximo evaluable.</p>}
       {components.criticality.weight === 0 && <p><strong>Criticidad.</strong> {components.criticality.description} {components.criticality.operation}</p>}
       {components.criticality.weight > 0 && ['2025','2026'].includes(result.malla) && <p><strong>Criticidad.</strong> Aporta hasta 10 de los 95 puntos académicos según los niveles registrados en Asignaturas críticas.</p>}
@@ -93,13 +95,13 @@ export default function ResultsSummary({ result, onReview }) {
       <div className="method-actions">
         {attempts > 0 && <button type="button" onClick={() => onReview('metrics','performance')}>Ver notas por intento</button>}
         {missing.some(([id]) => id === 'criticality') && <button type="button" onClick={() => onReview('metrics','criticality')}>Revisar criticidad</button>}
-        {excluded.length > 0 && <button type="button" onClick={() => onReview('audit')}>Revisar exclusiones</button>}
+        {excluded.length > 0 && <button type="button" onClick={() => onReview('audit')}>Ver intentos fuera del cálculo</button>}
       </div>
     </details>
     <details className="indicator-detail plan-progress">
       <summary>Ver avance por semestre de la malla {result.malla}</summary>
-      <p>El intervalo abarca desde el primer período ordinario del historial hasta el último, incluidos los intermedios. Se registró actividad en {quantity(trajectory.activeTerms,'semestre ordinario','semestres ordinarios')}.{trajectory.unplaced && ' Hay registros sin ubicación en el calendario ordinario.'}</p>
-      <p>Un semestre cumple el umbral cuando cada ramo de ese semestre tiene al menos un intento con promedio parcial de 4,0 o superior. La aprobación oficial de cada asignatura requiere el acta de cierre.</p>
+      <p>El tiempo del historial abarca desde el primer semestre registrado hasta el último, e incluye los semestres intermedios. Hay registros en {quantity(trajectory.activeTerms,'semestre ordinario','semestres ordinarios')}.{trajectory.unplaced && ' Hay registros sin ubicación en el calendario ordinario.'}</p>
+      <p>Aquí puedes ver, semestre por semestre, cuántos ramos tienen notas y cuántos alcanzan 4,0 o más en algún intento. La aprobación oficial se confirma en las actas.</p>
       <div className="table-container"><table className="students-table"><thead><tr><th>Semestre</th><th>Ramos del plan</th><th>Con nota</th><th>Con 4,0 o más</th></tr></thead>
         <tbody>{trajectory.semesters.map(s => <tr key={s.semester}><th scope="row">{s.semester}</th><td>{s.required}</td><td>{s.evaluated}</td><td>{s.passing}{s.required > 0 && s.passing === s.required && <Check size={15} aria-label="Umbral alcanzado"/>}</td></tr>)}</tbody>
       </table></div>
